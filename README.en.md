@@ -13,11 +13,11 @@ A client-side Fabric auto-fishing mod for Minecraft **26.3**: auto-cast, splash 
 | Fishing loop | Casts the first rod automatically on enable; listens for the bobber splash sound and reels in when it lands within 2 blocks of your bobber, recasts after 0.75s |
 | Bobber watchdog | If no splash within the configured time (default 50s; 30/50/90/off), reels in and recasts instead of waiting forever |
 | Human delay | Randomized reel-in (0.25–0.7s) and recast (0.75–1.2s) delays |
-| Item filter | Per-item KEEP/DROP and PING/MUTE for all 20 fishing loot items; 10 junk items dropped by default (whole stack) |
+| Item filter | Per-item KEEP/DROP (non-keep) and PING/MUTE for all 20 fishing loot items; 10 junk items are non-keep by default. Non-keep items are thrown away when Donut sell is off, and kept in the inventory to be sold when it is on |
 | Enchant keep levels | Minimum keep level per enchantment for books/rods/bows (default: Mending, Unbreaking III); reads enchantment registry ids from data components, so it is **accurate in any client language**; protected items are never dropped or auto-sold |
 | Ping | Sound + on-screen message when a marked item is caught |
 | Chest deposit | At ≤1 free slot, finds the nearest chest/trapped chest/barrel within 2 blocks, opens it, deposits loot, restores your view; stops with a message if no chest is found instead of looping |
-| **Donut auto sell** | When enabled, a full inventory triggers `/sell` instead of a chest: sends the command, shift-clicks all fishing loot into the sell GUI, clicks the bottom-right sell slot, then keeps fishing. Rods, protected enchanted items and non-loot are never sold |
+| **Donut auto sell** | When enabled, non-keep items are no longer thrown away but accumulate; a full inventory triggers `/sell` instead of a chest: sends the command, shift-clicks only the non-keep items into the sell GUI, clicks the bottom-right sell slot, then keeps fishing. Items not marked non-keep are never sold; rods and protected enchanted items are never sold either |
 | Anti-AFK | Every 60s turns ±5° and jumps if on ground |
 | Auto eat | Below 14 hunger, reels in, eats hotbar food for 2s, re-equips the rod |
 | Low-durability protection | At ≤2 rod durability left, swaps to a spare rod or stops — never fishes a rod to breaking (on by default) |
@@ -42,20 +42,20 @@ Both can be rebound under Options → Controls → Miscellaneous.
 3. Press `B` for the menu: set keep/drop/ping per item; use Settings for human delay, anti-AFK, auto-eat and Donut auto sell; Stats shows the session.
 4. Full inventory, pick one:
    - **Chest mode** (default): keep a chest/barrel within 2 blocks.
-   - **Donut sell mode**: enable "Donut Auto Sell" in Settings; loot is sold via `/sell`, no chest needed.
+   - **Donut sell mode**: enable "Donut Auto Sell" in Settings; only non-keep items are sold via `/sell`, no chest needed.
 5. Press `V` again to stop. Every setting change is saved immediately.
 
 ### Donut auto sell details
 
 - Triggers at ≤1 free inventory slot (checked before casting and every 5s while fishing).
-- Flow: reel in → send `/sell` → wait for the GUI → shift-click loot in, one stack every 3 ticks → click the **bottom-right slot** (the sell button) → wait for the GUI to close (closes it after a timeout) → verify space was freed → keep fishing.
-- Never sold: fishing rods; items with protected enchantments (default Mending / Unbreaking III, adjustable); non-loot items.
+- Flow: reel in → send `/sell` → wait for the GUI → shift-click non-keep items in, one stack every 3 ticks → click the **bottom-right slot** (the sell button) → wait for the GUI to close (closes it after a timeout) → verify space was freed → keep fishing.
+- Only items explicitly marked DROP (non-keep) in the filter menu are sold; anything not marked non-keep is never sold. Fishing rods are never sold (even if marked DROP), and neither are protected enchanted items.
 - If the GUI never opens (5s timeout) or the inventory is still full after selling, the mod stops with an on-screen reason instead of spamming `/sell`.
 - The command defaults to `sell` and can be changed via `sell_command` in the config (no slash).
 
 ## Installation
 
-Requires Minecraft **26.3**, Fabric Loader **≥0.19.3**, [Fabric API](https://modrinth.com/mod/fabric-api), Java **≥21**. Put `ghostar-autofish-1.0.0+26.3.jar` plus Fabric API in your `mods` folder. Client-only; works in singleplayer and multiplayer.
+Requires Minecraft **26.3**, Fabric Loader **≥0.19.3**, [Fabric API](https://modrinth.com/mod/fabric-api), Java **≥21**. Put `ghostar-autofish-1.0.1+26.3.jar` plus Fabric API in your `mods` folder. Client-only; works in singleplayer and multiplayer.
 
 ## Config
 
@@ -71,8 +71,8 @@ Sources live in `src/client/java/com/ghostar/autofish/`:
 | `config/AutoFishConfig` | Single source of configuration; persists to the Fabric config dir on every change |
 | `core/FishingController` | Fishing state machine: cast/wait/reel/recast, watchdog, auto-eat, anti-AFK, full-inventory dispatch, unified start/stop |
 | `core/DepositHandler` | Chest deposit flow with explicit failure results |
-| `core/DonutSellHandler` | `/sell` flow: command, move loot, click sell slot, verify |
-| `core/ItemFilter` | Inventory watcher: loot stats, ping, junk dropping, enchant protection |
+| `core/DonutSellHandler` | `/sell` flow: command, move non-keep items only, click sell slot, verify |
+| `core/ItemFilter` | Inventory watcher: loot stats, ping, non-keep dropping (or accumulating for sale when Donut sell is on), enchant protection |
 | `core/LootCatalog` | Data: 20 loot items, categories, 39 enchantment definitions |
 | `core/InventoryUtil` | Free slots, rod/food lookup, equip-to-main-hand |
 | `core/Stats` | Counters; hook rate = hooks/casts, treasure rate = treasure/casts |

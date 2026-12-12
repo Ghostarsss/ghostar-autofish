@@ -135,8 +135,13 @@ public final class FishingController {
             case DEPOSITING -> {
                 DepositHandler.Result result = depositHandler.tick(client);
                 if (result == DepositHandler.Result.DONE) {
-                    state = State.CAST_WAIT;
-                    timer = 15;
+                    if (InventoryUtil.freeSlots(client) <= 1) {
+                        // 存完仍满（箱子满了/背包全是存不进去的东西）：停机，不循环开箱
+                        stopWithMessage(client, "ghostar-autofish.stop.still_full");
+                    } else {
+                        state = State.CAST_WAIT;
+                        timer = 15;
+                    }
                 } else if (result == DepositHandler.Result.FAILED_NO_CHEST) {
                     stopWithMessage(client, "ghostar-autofish.stop.no_chest");
                 } else if (result == DepositHandler.Result.FAILED_CANNOT_OPEN) {

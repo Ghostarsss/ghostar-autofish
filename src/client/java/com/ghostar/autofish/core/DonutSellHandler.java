@@ -11,12 +11,13 @@ import net.minecraft.world.item.Items;
  * Donut 自动售卖流程（设置里开启后，背包满时代替存箱）：
  * <ol>
  *   <li>在聊天框自动发送 {@code /sell}（命令可在配置里改）；</li>
- *   <li>等售卖界面打开，把背包里的钓鱼产物逐件 shift 放入；</li>
+ *   <li>等售卖界面打开，把背包里的<b>不保留</b>物品逐件 shift 放入；</li>
  *   <li>点击售卖界面右下角的售卖格子（容器区最后一格）；</li>
  *   <li>等界面关闭/自行关闭，确认背包腾出空位后交回状态机继续钓鱼。</li>
  * </ol>
- * 保护规则：鱼竿永不卖；带受保护附魔的物品（如经验修补书）不卖；
- * 非钓鱼产物（食物、工具、装备等）不卖。
+ * 只卖过滤菜单里设为「不保留」的物品；没有指定不保留的物品一律不卖。
+ * 额外保护：鱼竿永不卖（哪怕设了不保留）；带受保护附魔的物品
+ * （如经验修补书）不卖。
  * 界面打不开或卖完仍没空位时报失败，由状态机停机提示，不死循环重试。
  */
 public final class DonutSellHandler {
@@ -122,25 +123,20 @@ public final class DonutSellHandler {
         if (!guiClosed) {
             client.player.closeContainer();
         }
-        // 卖完必须腾出空位，否则说明售卖没生效，停机让玩家检查，而不是循环开 /sell
-        if (InventoryUtil.freeSlots(client) <= 1 && hasSellable(client)) {
+        // 卖完必须腾出空位。仍满说明要么售卖没生效，要么背包被保留物品占满、
+        // 没有可卖的东西了；两种情况都停机让玩家处理，而不是循环开 /sell。
+        if (InventoryUtil.freeSlots(client) <= 1) {
             return Result.FAILED_STILL_FULL;
         }
         return Result.DONE;
     }
 
-    private boolean hasSellable(Minecraft client) {
-        for (int i = 0; i < 36; i++) {
-            ItemStack stack = client.player.getInventory().getItem(i);
-            if (!stack.isEmpty() && isSellable(stack)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
+    /**
+     * 只卖过滤菜单里明确设为「不保留」的物品。
+     * 没指定不保留的物品一律不卖；鱼竿和受保护附魔物品也永不卖。
+     */
     static boolean isSellable(ItemStack stack) {
-        return LootCatalog.isLoot(stack.getItem())
+        return AutoFishConfig.INSTANCE.junkItems.contains(stack.getItem())
                 && stack.getItem() != Items.FISHING_ROD
                 && !ItemFilter.isProtected(stack);
     }

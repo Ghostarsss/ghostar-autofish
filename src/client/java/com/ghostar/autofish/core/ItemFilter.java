@@ -16,7 +16,8 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  * 背包监视器：每 tick 对比 36 格快照，负责
  * 1) 钓获分类统计（收竿后 2 秒窗口内新增的钓鱼产物）；
  * 2) PING 提醒（拿到设定物品时响声 + 提示）；
- * 3) 垃圾自动丢弃（整组丢弃，受附魔保护规则约束）。
+ * 3) 不保留物品处理：Donut 售卖关时整组扔出；开时不扔，攒着背包满统一卖掉。
+ *    两种模式都受附魔保护规则约束，保留物品永不扔、永不卖。
  *
  * 附魔判定直接读数据组件里的附魔注册表 id 与等级，不看 tooltip 文本，
  * 因此中文、英文等任何语言客户端都准确。
@@ -46,9 +47,13 @@ public final class ItemFilter {
                 if (gained) {
                     onGained(client, stack);
                 }
-                // 只在没开容器界面时丢弃：存箱/售卖界面打开时槽位编号属于容器，
-                // 这时丢弃会误点容器格子
+                // 不保留物品的处理分两种模式：
+                // Donut 售卖关：直接整组扔出；
+                // Donut 售卖开：不扔，攒在背包里，背包满时统一 /sell 卖掉。
+                // 另外只在没开容器界面时丢弃：存箱界面打开时槽位编号属于容器，
+                // 这时丢弃会误点容器格子。
                 if (autoFishEnabled
+                        && !config.donutSell
                         && client.player.containerMenu == client.player.inventoryMenu
                         && config.junkItems.contains(stack.getItem())
                         && !isProtected(stack)) {
