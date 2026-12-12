@@ -18,13 +18,15 @@ import net.minecraft.world.item.component.ItemLore;
  * 钓到后立刻执行，不用等背包满）：
  * <ol>
  *   <li>把钓到的物品换到主手，发送 {@code /ah bow} 或 {@code /ah fishing_rod}；</li>
- *   <li>在拍卖行界面按顺序找附魔完全一样的商品（不看耐久、不看消失诅咒），
+ *   <li>在拍卖行界面按顺序找附魔不比咱们差的商品：咱们有的附魔它全有且等级
+ *       不低（可以多出别的附魔、等级更高），第一个这样的就按它的价；
+ *       不看耐久、不看消失诅咒；
  *       本页没有就点右下角格子翻下一页；<b>绝不左击商品本身</b>（那会买下来）；</li>
  *   <li>读商品 lore 最后一行的拍卖价（$ 开头），关闭界面，再次确认主手
  *       就是要卖的物品后发送 {@code /ah sell <拍卖价 - 压价>}；</li>
  *   <li>无论成功失败都把钓鱼竿换回主手，交回状态机继续钓鱼。</li>
  * </ol>
- * 没找到同附魔商品、界面打不开、价格读不到时直接跳过上架，继续钓鱼。
+ * 没找到附魔不比咱们差的商品、界面打不开、价格读不到时直接跳过上架，继续钓鱼。
  */
 public final class AuctionHandler {
 
@@ -142,7 +144,7 @@ public final class AuctionHandler {
             if (stack.isEmpty() || stack.getItem() != target.getItem()) {
                 continue;
             }
-            if (!comparableEnchants(stack).equals(targetEnchants)) {
+            if (!atLeastAsGood(comparableEnchants(stack), targetEnchants)) {
                 continue;
             }
             long price = parsePrice(stack);
@@ -176,7 +178,7 @@ public final class AuctionHandler {
             return Result.RUNNING;
         }
         if (signature(client).equals(pageSignature)) {
-            // 翻页后内容没变：已经是最后一页，没找到同附魔商品
+            // 翻页后内容没变：已经是最后一页，没找到附魔不比咱们差的商品
             return notFound(client);
         }
         phase = Phase.SCAN_PAGE;
@@ -270,6 +272,21 @@ public final class AuctionHandler {
                 && stack.getItem() == target.getItem()
                 && stack.getDamageValue() == target.getDamageValue()
                 && ItemFilter.enchantsOf(stack).equals(ItemFilter.enchantsOf(target));
+    }
+
+    /**
+     * 商品附魔是不是不比咱们的差：咱们有的每种附魔，商品都有且等级不低。
+     * 商品可以多出别的附魔或等级更高（比咱们的好也算，按它的价上架）；
+     * 缺一种或有一种等级更低就不算，继续往下找。
+     */
+    private static boolean atLeastAsGood(Map<String, Integer> candidate,
+                                         Map<String, Integer> ours) {
+        for (Map.Entry<String, Integer> entry : ours.entrySet()) {
+            if (candidate.getOrDefault(entry.getKey(), 0) < entry.getValue()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** 可比较的附魔表：去掉消失诅咒（不看它）。 */

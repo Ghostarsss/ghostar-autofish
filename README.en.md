@@ -55,7 +55,7 @@ Both can be rebound under Options → Controls → Miscellaneous.
 
 ## Installation
 
-Requires Minecraft **26.3**, Fabric Loader **≥0.19.3**, [Fabric API](https://modrinth.com/mod/fabric-api), Java **≥21**. Put `ghostar-autofish-1.1.0+26.3.jar` plus Fabric API in your `mods` folder. Client-only; works in singleplayer and multiplayer.
+Requires Minecraft **26.3**, Fabric Loader **≥0.19.3**, [Fabric API](https://modrinth.com/mod/fabric-api), Java **≥21**. Put `ghostar-autofish-1.1.1+26.3.jar` plus Fabric API in your `mods` folder. Client-only; works in singleplayer and multiplayer.
 
 ## Config
 
