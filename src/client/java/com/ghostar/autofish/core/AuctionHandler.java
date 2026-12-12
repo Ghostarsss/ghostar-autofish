@@ -321,9 +321,9 @@ public final class AuctionHandler {
         }
     }
 
-    /** 上架金额写法：整千写成 43k，其余写完整数字。 */
+    /** 上架金额写法：完整数字（如 43000）。服务器不认 43k 这种缩写，会报不是有效数字。 */
     private static String formatAmount(long dollars) {
-        return dollars % 1000 == 0 ? (dollars / 1000) + "k" : Long.toString(dollars);
+        return Long.toString(dollars);
     }
 
     /** 当前页内容指纹，用来判断翻页后内容变没变。 */

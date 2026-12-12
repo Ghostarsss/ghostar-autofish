@@ -57,7 +57,7 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 
 需要：Minecraft **26.3**、Fabric Loader **≥0.19.3**、[Fabric API](https://modrinth.com/mod/fabric-api)、Java **≥21**。
 
-把 `ghostar-autofish-1.1.2+26.3.jar` 和 Fabric API 一起放进游戏的 `mods` 文件夹即可。纯客户端 mod，单人/多人都能用，服务器不用装。
+把 `ghostar-autofish-1.1.3+26.3.jar` 和 Fabric API 一起放进游戏的 `mods` 文件夹即可。纯客户端 mod，单人/多人都能用，服务器不用装。
 
 ## 配置文件
 
