@@ -4,12 +4,16 @@ import com.ghostar.autofish.config.AutoFishConfig;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.Items;
 
 /**
- * 钓鱼产物目录：原版钓鱼能钓到的全部 20 种物品，以及附魔过滤的附魔表。
+ * 钓鱼产物目录：原版钓鱼能钓到的全部 21 种物品，以及附魔过滤的附魔表。
  * 所有过滤、存箱、售卖、统计逻辑都以这里为唯一数据源。
  */
 public final class LootCatalog {
@@ -35,7 +39,8 @@ public final class LootCatalog {
             Items.STRING,
             Items.BONE,
             Items.INK_SAC,
-            Items.TRIPWIRE_HOOK
+            Items.TRIPWIRE_HOOK,
+            Items.POTION
     );
 
     /** 宝藏类（统计与保护判定用）。 */
@@ -49,11 +54,11 @@ public final class LootCatalog {
             Items.COD, Items.SALMON, Items.PUFFERFISH, Items.TROPICAL_FISH
     );
 
-    /** 默认丢弃的 10 种垃圾。 */
+    /** 默认丢弃的 11 种垃圾（水瓶是钓鱼垃圾，只认装水的瓶子）。 */
     public static final Set<Item> DEFAULT_JUNK = Set.of(
             Items.LILY_PAD, Items.BOWL, Items.LEATHER, Items.LEATHER_BOOTS,
             Items.ROTTEN_FLESH, Items.STICK, Items.STRING, Items.BONE,
-            Items.INK_SAC, Items.TRIPWIRE_HOOK
+            Items.INK_SAC, Items.TRIPWIRE_HOOK, Items.POTION
     );
 
     /** 附魔过滤里可配置的附魔：注册表 id 路径、最高等级、默认保留等级（-1 = 不保留）。 */
@@ -124,6 +129,22 @@ public final class LootCatalog {
         return ALL_LOOT.contains(item);
     }
 
+    /** 是不是水瓶：药水物品里只有装水的才算钓鱼垃圾，其他药水永不扔不卖不存。 */
+    public static boolean isWaterBottle(ItemStack stack) {
+        if (stack.getItem() != Items.POTION) {
+            return false;
+        }
+        PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+        return contents != null && contents.is(Potions.WATER);
+    }
+
+    /** 按整组物品判定是不是钓鱼产物（水瓶要验内容，其他药水不算）。 */
+    public static boolean isLootStack(ItemStack stack) {
+        return stack.getItem() == Items.POTION
+                ? isWaterBottle(stack)
+                : isLoot(stack.getItem());
+    }
+
     /** 物品中英名（界面语言独立于游戏语言，所以自带一份）。 */
     private static final Map<Item, String[]> ITEM_NAMES = Map.ofEntries(
             Map.entry(Items.ENCHANTED_BOOK, new String[]{"Enchanted Book", "附魔书"}),
@@ -145,7 +166,8 @@ public final class LootCatalog {
             Map.entry(Items.STRING, new String[]{"String", "线"}),
             Map.entry(Items.BONE, new String[]{"Bone", "骨头"}),
             Map.entry(Items.INK_SAC, new String[]{"Ink Sac", "墨囊"}),
-            Map.entry(Items.TRIPWIRE_HOOK, new String[]{"Tripwire Hook", "绊线钩"})
+            Map.entry(Items.TRIPWIRE_HOOK, new String[]{"Tripwire Hook", "绊线钩"}),
+            Map.entry(Items.POTION, new String[]{"Water Bottle", "水瓶"})
     );
 
     /** 附魔中英名，key 为注册表 id 路径。 */

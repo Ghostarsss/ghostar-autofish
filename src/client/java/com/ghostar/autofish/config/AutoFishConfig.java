@@ -14,6 +14,7 @@ import java.util.Properties;
 import java.util.Set;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 /**
  * 全部配置的唯一入口：功能开关、垃圾/提醒过滤、附魔保留等级、Donut 售卖命令。
@@ -38,6 +39,8 @@ public final class AutoFishConfig {
     public int watchdogSeconds = 50;
     /** 界面语言：en = English（默认），zh = 中文。独立于游戏语言。 */
     public String language = "en";
+    /** 产物目录版本：旧配置升级时给新增物品补默认设置用。 */
+    public int lootVersion = 1;
 
     public boolean isChinese() {
         return "zh".equals(language);
@@ -94,6 +97,16 @@ public final class AutoFishConfig {
             watchdogSeconds = 50;
         }
         readItems(props.getProperty("junk_items"), junkItems);
+        try {
+            lootVersion = Integer.parseInt(props.getProperty("loot_version", "0"));
+        } catch (NumberFormatException ignored) {
+            lootVersion = 0;
+        }
+        if (lootVersion < 1) {
+            // 1.0.4 新增水瓶：旧配置默认设为不保留，用户之后改了会保存下来
+            junkItems.add(Items.POTION);
+            lootVersion = 1;
+        }
         readItems(props.getProperty("ping_items"), pingItems);
         for (String key : props.stringPropertyNames()) {
             if (key.startsWith("enchant.")) {
@@ -115,6 +128,7 @@ public final class AutoFishConfig {
         props.setProperty("stop_on_low_durability", Boolean.toString(stopOnLowDurability));
         props.setProperty("donut_sell", Boolean.toString(donutSell));
         props.setProperty("language", language);
+        props.setProperty("loot_version", Integer.toString(lootVersion));
         props.setProperty("sell_command", sellCommand);
         props.setProperty("watchdog_seconds", Integer.toString(watchdogSeconds));
         props.setProperty("junk_items", joinItems(junkItems));

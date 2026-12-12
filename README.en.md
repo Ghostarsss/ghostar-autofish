@@ -13,7 +13,7 @@ A client-side Fabric auto-fishing mod for Minecraft **26.3**: auto-cast, splash 
 | Fishing loop | Casts the first rod automatically on enable; listens for the bobber splash sound and reels in when it lands within 2 blocks of your bobber, recasts after 0.75s |
 | Bobber watchdog | If no splash within the configured time (default 50s; 30/50/90/off), reels in and recasts instead of waiting forever |
 | Human delay | Randomized reel-in (0.25–0.7s) and recast (0.75–1.2s) delays |
-| Item filter | Per-item KEEP/DROP (non-keep) and PING/MUTE for all 20 fishing loot items; 10 junk items are non-keep by default. Non-keep items are thrown away when Donut sell is off, and kept in the inventory to be sold when it is on |
+| Item filter | Per-item KEEP/DROP (non-keep) and PING/MUTE for all 21 fishing loot items; 11 junk items are non-keep by default (including water bottles — only water-filled bottles count, other potions are never thrown or sold). Non-keep items are thrown away when Donut sell is off, and kept in the inventory to be sold when it is on |
 | Enchant keep levels | Minimum keep level per enchantment for books/rods/bows (default: Mending, Unbreaking III); reads enchantment registry ids from data components, so it is **accurate in any client language**; protected items are never dropped or auto-sold |
 | Ping | Sound + on-screen message when a marked item is caught |
 | Chest deposit | At ≤1 free slot, finds the nearest chest/trapped chest/barrel within 2 blocks, opens it, deposits loot, restores your view; stops with a message if no chest is found instead of looping |
@@ -55,7 +55,7 @@ Both can be rebound under Options → Controls → Miscellaneous.
 
 ## Installation
 
-Requires Minecraft **26.3**, Fabric Loader **≥0.19.3**, [Fabric API](https://modrinth.com/mod/fabric-api), Java **≥21**. Put `ghostar-autofish-1.0.3+26.3.jar` plus Fabric API in your `mods` folder. Client-only; works in singleplayer and multiplayer.
+Requires Minecraft **26.3**, Fabric Loader **≥0.19.3**, [Fabric API](https://modrinth.com/mod/fabric-api), Java **≥21**. Put `ghostar-autofish-1.0.4+26.3.jar` plus Fabric API in your `mods` folder. Client-only; works in singleplayer and multiplayer.
 
 ## Config
 
@@ -73,7 +73,7 @@ Sources live in `src/client/java/com/ghostar/autofish/`:
 | `core/DepositHandler` | Chest deposit flow with explicit failure results |
 | `core/DonutSellHandler` | `/sell` flow: command, move non-keep items only, click sell slot, verify |
 | `core/ItemFilter` | Inventory watcher: loot stats, ping, non-keep dropping (or accumulating for sale when Donut sell is on), enchant protection |
-| `core/LootCatalog` | Data: 20 loot items, categories, 39 enchantment definitions |
+| `core/LootCatalog` | Data: 21 loot items, categories, 39 enchantment definitions |
 | `core/InventoryUtil` | Free slots, rod/food lookup, equip-to-main-hand |
 | `core/Stats` | Counters; hook rate = hooks/casts, treasure rate = treasure/casts |
 | `mixin/SoundMixin` | Splash-sound hook detection |

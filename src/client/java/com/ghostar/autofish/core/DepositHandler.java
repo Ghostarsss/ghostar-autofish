@@ -144,7 +144,7 @@ public final class DepositHandler {
 
     /** 存钓鱼产物；鱼竿只存快坏的（剩余 <= 2），好竿留在身上继续钓。 */
     private static boolean shouldDeposit(ItemStack stack) {
-        if (!LootCatalog.isLoot(stack.getItem())) {
+        if (!LootCatalog.isLootStack(stack)) {
             return false;
         }
         if (stack.getItem() == Items.FISHING_ROD) {

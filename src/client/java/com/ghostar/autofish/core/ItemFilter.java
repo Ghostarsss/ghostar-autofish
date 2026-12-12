@@ -56,6 +56,7 @@ public final class ItemFilter {
                         && !config.donutSell
                         && client.player.containerMenu == client.player.inventoryMenu
                         && config.junkItems.contains(stack.getItem())
+                        && LootCatalog.isLootStack(stack)
                         && !isProtected(stack)) {
                     int slotId = i < 9 ? i + 36 : i;
                     client.gameMode.handleContainerInput(

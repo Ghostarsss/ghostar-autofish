@@ -137,6 +137,7 @@ public final class DonutSellHandler {
      */
     static boolean isSellable(ItemStack stack) {
         return AutoFishConfig.INSTANCE.junkItems.contains(stack.getItem())
+                && LootCatalog.isLootStack(stack)
                 && stack.getItem() != Items.FISHING_ROD
                 && !ItemFilter.isProtected(stack);
     }
