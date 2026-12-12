@@ -44,6 +44,7 @@ public final class AuctionHandler {
     private Map<String, Integer> targetEnchants = Map.of();
     private int chestSize;
     private int page;
+    private int ahRetries;
     private String pageSignature = "";
     private long sellPriceDollars = -1;
 
@@ -59,6 +60,7 @@ public final class AuctionHandler {
         timer = 5;
         chestSize = 0;
         page = 0;
+        ahRetries = 0;
         pageSignature = "";
         sellPriceDollars = -1;
     }
@@ -97,7 +99,8 @@ public final class AuctionHandler {
         String query = target.getItem() == Items.BOW ? "bow" : "fishing_rod";
         client.player.connection.sendCommand("ah " + query);
         phase = Phase.WAIT_GUI;
-        timer = 100;
+        // 网不好时拍卖行打开得慢：等 20 秒，还没开就重发一次再等 20 秒
+        timer = 400;
         return Result.RUNNING;
     }
 
@@ -111,7 +114,13 @@ public final class AuctionHandler {
             }
         }
         if (--timer <= 0) {
-            // 界面打不开：跳过上架，继续钓鱼
+            if (ahRetries < 1) {
+                ahRetries++;
+                phase = Phase.SEND_AH;
+                timer = 5;
+                return Result.RUNNING;
+            }
+            // 两次都打不开：跳过上架，继续钓鱼
             return finish(client);
         }
         return Result.RUNNING;
@@ -155,7 +164,7 @@ public final class AuctionHandler {
                 chestSize - 1, 0, ContainerInput.PICKUP, client.player);
         page++;
         phase = Phase.WAIT_PAGE;
-        timer = 20;
+        timer = 40;
         return Result.RUNNING;
     }
 
