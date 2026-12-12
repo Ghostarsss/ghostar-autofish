@@ -13,6 +13,11 @@ import net.minecraft.network.chat.MutableComponent;
 public final class Texts {
 
     private static final Map<String, String> EN = Map.ofEntries(
+            Map.entry("ghostar-autofish.filter.auction", "%s: AH Sell"),
+            Map.entry("ghostar-autofish.settings.auction_undercut", "AH undercut: %sk"),
+            Map.entry("ghostar-autofish.auction.listing", "Listing %s on AH: /ah sell %s"),
+            Map.entry("ghostar-autofish.auction.not_found", "No matching %s on AH, skipping listing"),
+            Map.entry("ghostar-autofish.auction.skipped_rod", "Rod with 4 enchantments kept, not listed on AH"),
             Map.entry("ghostar-autofish.enchant.drop", "%s: DROP"),
             Map.entry("ghostar-autofish.enchant.keep", "%s: KEEP"),
             Map.entry("ghostar-autofish.enchant.min_level", "%s (keep at lvl %s+)"),
@@ -63,6 +68,11 @@ public final class Texts {
     );
 
     private static final Map<String, String> ZH = Map.ofEntries(
+            Map.entry("ghostar-autofish.filter.auction", "%s：拍卖上架"),
+            Map.entry("ghostar-autofish.settings.auction_undercut", "拍卖压价：%sk"),
+            Map.entry("ghostar-autofish.auction.listing", "拍卖上架 %s：/ah sell %s"),
+            Map.entry("ghostar-autofish.auction.not_found", "拍卖行没找到同附魔的 %s，跳过上架"),
+            Map.entry("ghostar-autofish.auction.skipped_rod", "4 个附魔的钓鱼竿不上架拍卖行，已保留"),
             Map.entry("ghostar-autofish.enchant.drop", "%s：不保留"),
             Map.entry("ghostar-autofish.enchant.keep", "%s：保留"),
             Map.entry("ghostar-autofish.enchant.min_level", "%s（最低 %s 级保留）"),

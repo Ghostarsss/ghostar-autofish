@@ -2,6 +2,7 @@ package com.ghostar.autofish.core;
 
 import com.ghostar.autofish.config.AutoFishConfig;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
@@ -10,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /**
@@ -45,7 +47,7 @@ public final class ItemFilter {
                         || stack.getItem() != last.getItem()
                         || stack.getCount() > last.getCount();
                 if (gained) {
-                    onGained(client, stack);
+                    onGained(client, stack, autoFishEnabled);
                 }
                 // 不保留物品的处理分两种模式：
                 // Donut 售卖关：直接整组扔出；
@@ -67,7 +69,7 @@ public final class ItemFilter {
         }
     }
 
-    private static void onGained(Minecraft client, ItemStack stack) {
+    private static void onGained(Minecraft client, ItemStack stack, boolean autoFishEnabled) {
         Item item = stack.getItem();
         if (lootWindowTicks > 0 && LootCatalog.isLoot(item)) {
             if (LootCatalog.TREASURE.contains(item)) {
@@ -79,10 +81,41 @@ public final class ItemFilter {
             }
             Stats.xpEstimate += 1 + (int) (Math.random() * 6);
         }
-        if (AutoFishConfig.INSTANCE.pingItems.contains(item)) {
+        // 拍卖上架：Donut 开 + 该物品设为拍卖上架 + 刚钓上来，立刻排队执行，
+        // 不用等背包满。4 个附魔的钓鱼竿不允许卖，直接保留。
+        AutoFishConfig config = AutoFishConfig.INSTANCE;
+        if (autoFishEnabled && lootWindowTicks > 0 && config.donutSell
+                && config.auctionItems.contains(item)
+                && (item == Items.BOW || item == Items.FISHING_ROD)) {
+            if (item == Items.FISHING_ROD && enchantsOf(stack).size() >= 4) {
+                client.player.sendOverlayMessage(
+                        Texts.t("ghostar-autofish.auction.skipped_rod"));
+            } else {
+                FishingController.INSTANCE.queueAuction(stack.copy());
+            }
+        }
+        if (config.pingItems.contains(item)) {
             client.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
             client.player.sendOverlayMessage(Texts.t("ghostar-autofish.ping.caught",
                     LootCatalog.displayName(item)));
+        }
+    }
+
+    /** 物品的附魔表：注册表 id 路径 -> 等级（含储存附魔）。 */
+    public static Map<String, Integer> enchantsOf(ItemStack stack) {
+        Map<String, Integer> result = new LinkedHashMap<>();
+        collectEnchants(stack.get(DataComponents.ENCHANTMENTS), result);
+        collectEnchants(stack.get(DataComponents.STORED_ENCHANTMENTS), result);
+        return result;
+    }
+
+    private static void collectEnchants(ItemEnchantments enchants, Map<String, Integer> out) {
+        if (enchants == null || enchants.isEmpty()) {
+            return;
+        }
+        for (var entry : enchants.entrySet()) {
+            entry.getKey().unwrapKey().ifPresent(key ->
+                    out.put(key.identifier().getPath(), entry.getIntValue()));
         }
     }
 

@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * 设置页：真人延迟、Anti-AFK、自动吃、低耐久停机、Donut 自动售卖、
- * 界面语言（中/英切换，默认英文）、浮漂看门狗秒数。
+ * 界面语言（中/英切换，默认英文）、拍卖压价、浮漂看门狗秒数。
  * 每一项改动立即保存，重启不丢失。
  */
 public class SettingsScreen extends Screen {
@@ -45,6 +45,25 @@ public class SettingsScreen extends Screen {
                             config.save();
                             // 重建界面，让所有文案立刻换成新语言
                             minecraft.gui.setScreen(new SettingsScreen(parent));
+                        })
+                .bounds(x, y, 200, 20).build());
+        y += 25;
+        addRenderableWidget(Button.builder(
+                        Texts.t("ghostar-autofish.settings.auction_undercut",
+                                config.auctionUndercutK), button -> {
+                            config.auctionUndercutK = switch (config.auctionUndercutK) {
+                                case 0 -> 1;
+                                case 1 -> 2;
+                                case 2 -> 3;
+                                case 3 -> 5;
+                                case 5 -> 10;
+                                case 10 -> 20;
+                                default -> 0;
+                            };
+                            config.save();
+                            button.setMessage(Texts.t(
+                                    "ghostar-autofish.settings.auction_undercut",
+                                    config.auctionUndercutK));
                         })
                 .bounds(x, y, 200, 20).build());
         y += 25;

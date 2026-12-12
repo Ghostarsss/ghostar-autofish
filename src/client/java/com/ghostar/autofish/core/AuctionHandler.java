@@ -1,0 +1,314 @@
+package com.ghostar.autofish.core;
+
+import com.ghostar.autofish.config.AutoFishConfig;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
+
+/**
+ * Donut 拍卖行自动上架（弓/钓鱼竿设为「拍卖上架」且 Donut 开启时，
+ * 钓到后立刻执行，不用等背包满）：
+ * <ol>
+ *   <li>把钓到的物品换到主手，发送 {@code /ah bow} 或 {@code /ah fishing_rod}；</li>
+ *   <li>在拍卖行界面按顺序找附魔完全一样的商品（不看耐久、不看消失诅咒），
+ *       本页没有就点右下角格子翻下一页；<b>绝不左击商品本身</b>（那会买下来）；</li>
+ *   <li>读商品 lore 最后一行的拍卖价（$ 开头），关闭界面，再次确认主手
+ *       就是要卖的物品后发送 {@code /ah sell <拍卖价 - 压价>}；</li>
+ *   <li>无论成功失败都把钓鱼竿换回主手，交回状态机继续钓鱼。</li>
+ * </ol>
+ * 没找到同附魔商品、界面打不开、价格读不到时直接跳过上架，继续钓鱼。
+ */
+public final class AuctionHandler {
+
+    public enum Result {RUNNING, DONE}
+
+    private enum Phase {
+        EQUIP, SEND_AH, WAIT_GUI, SCAN_PAGE, WAIT_PAGE, CLOSE_GUI, SEND_SELL, RESTORE_ROD
+    }
+
+    private static final int MAX_PAGES = 30;
+    private static final Pattern PRICE_PATTERN =
+            Pattern.compile("\\$\\s*([0-9][0-9,]*\\.?[0-9]*)\\s*([kKmMbB]?)");
+
+    private Phase phase = Phase.EQUIP;
+    private int timer;
+    private ItemStack target = ItemStack.EMPTY;
+    private Map<String, Integer> targetEnchants = Map.of();
+    private int chestSize;
+    private int page;
+    private String pageSignature = "";
+    private long sellPriceDollars = -1;
+
+    /** 当前正在上架的目标（去重用），没有时为空。 */
+    public ItemStack targetSnapshot() {
+        return target;
+    }
+
+    public void start(ItemStack caught) {
+        target = caught.copy();
+        targetEnchants = comparableEnchants(caught);
+        phase = Phase.EQUIP;
+        timer = 5;
+        chestSize = 0;
+        page = 0;
+        pageSignature = "";
+        sellPriceDollars = -1;
+    }
+
+    public Result tick(Minecraft client) {
+        return switch (phase) {
+            case EQUIP -> equip(client);
+            case SEND_AH -> sendAh(client);
+            case WAIT_GUI -> waitGui(client);
+            case SCAN_PAGE -> scanPage(client);
+            case WAIT_PAGE -> waitPage(client);
+            case CLOSE_GUI -> closeGui(client);
+            case SEND_SELL -> sendSell(client);
+            case RESTORE_ROD -> restoreRod(client);
+        };
+    }
+
+    /** 把目标物品换到主手；找不到（已被处理掉）就放弃本次上架。 */
+    private Result equip(Minecraft client) {
+        if (--timer > 0) {
+            return Result.RUNNING;
+        }
+        if (!ensureInMainHand(client)) {
+            target = ItemStack.EMPTY;
+            return Result.DONE;
+        }
+        phase = Phase.SEND_AH;
+        timer = 10;
+        return Result.RUNNING;
+    }
+
+    private Result sendAh(Minecraft client) {
+        if (--timer > 0) {
+            return Result.RUNNING;
+        }
+        String query = target.getItem() == Items.BOW ? "bow" : "fishing_rod";
+        client.player.connection.sendCommand("ah " + query);
+        phase = Phase.WAIT_GUI;
+        timer = 100;
+        return Result.RUNNING;
+    }
+
+    private Result waitGui(Minecraft client) {
+        if (guiOpen(client)) {
+            chestSize = client.player.containerMenu.slots.size() - 36;
+            if (chestSize >= 9) {
+                phase = Phase.SCAN_PAGE;
+                timer = 15;
+                return Result.RUNNING;
+            }
+        }
+        if (--timer <= 0) {
+            // 界面打不开：跳过上架，继续钓鱼
+            return finish(client);
+        }
+        return Result.RUNNING;
+    }
+
+    /**
+     * 扫描当前页：只读不点。找到同附魔商品就读价；没找到点右下角翻页。
+     */
+    private Result scanPage(Minecraft client) {
+        if (--timer > 0) {
+            return Result.RUNNING;
+        }
+        if (!guiOpen(client)) {
+            return finish(client);
+        }
+        chestSize = client.player.containerMenu.slots.size() - 36;
+        for (int slot = 0; slot < chestSize; slot++) {
+            ItemStack stack = client.player.containerMenu.getSlot(slot).getItem();
+            if (stack.isEmpty() || stack.getItem() != target.getItem()) {
+                continue;
+            }
+            if (!comparableEnchants(stack).equals(targetEnchants)) {
+                continue;
+            }
+            long price = parsePrice(stack);
+            if (price > 0) {
+                sellPriceDollars = price
+                        - AutoFishConfig.INSTANCE.auctionUndercutK * 1000L;
+                phase = Phase.CLOSE_GUI;
+                timer = 5;
+                return Result.RUNNING;
+            }
+        }
+        // 本页没有：点右下角格子翻下一页（只点翻页格，绝不点商品）
+        if (page >= MAX_PAGES) {
+            return notFound(client);
+        }
+        pageSignature = signature(client);
+        client.gameMode.handleContainerInput(
+                client.player.containerMenu.containerId,
+                chestSize - 1, 0, ContainerInput.PICKUP, client.player);
+        page++;
+        phase = Phase.WAIT_PAGE;
+        timer = 20;
+        return Result.RUNNING;
+    }
+
+    private Result waitPage(Minecraft client) {
+        if (!guiOpen(client)) {
+            return finish(client);
+        }
+        if (--timer > 0) {
+            return Result.RUNNING;
+        }
+        if (signature(client).equals(pageSignature)) {
+            // 翻页后内容没变：已经是最后一页，没找到同附魔商品
+            return notFound(client);
+        }
+        phase = Phase.SCAN_PAGE;
+        timer = 5;
+        return Result.RUNNING;
+    }
+
+    private Result closeGui(Minecraft client) {
+        if (--timer > 0) {
+            return Result.RUNNING;
+        }
+        if (guiOpen(client)) {
+            client.player.closeContainer();
+        }
+        phase = Phase.SEND_SELL;
+        timer = 10;
+        return Result.RUNNING;
+    }
+
+    private Result sendSell(Minecraft client) {
+        if (--timer > 0) {
+            return Result.RUNNING;
+        }
+        // 上架前最后确认：主手必须就是要卖的那件，卖错比不卖严重
+        if (sellPriceDollars > 0 && ensureInMainHand(client)
+                && isTarget(client.player.getMainHandItem())) {
+            String amount = formatAmount(sellPriceDollars);
+            client.player.sendOverlayMessage(Texts.t(
+                    "ghostar-autofish.auction.listing",
+                    LootCatalog.displayName(target.getItem()), amount));
+            client.player.connection.sendCommand("ah sell " + amount);
+        }
+        phase = Phase.RESTORE_ROD;
+        timer = 20;
+        return Result.RUNNING;
+    }
+
+    /** 把钓鱼竿换回主手（上架成功时目标已不在背包；失败时换回原竿继续钓）。 */
+    private Result restoreRod(Minecraft client) {
+        if (--timer > 0) {
+            return Result.RUNNING;
+        }
+        return finish(client);
+    }
+
+    private Result notFound(Minecraft client) {
+        client.player.sendOverlayMessage(Texts.t(
+                "ghostar-autofish.auction.not_found",
+                LootCatalog.displayName(target.getItem())));
+        return finish(client);
+    }
+
+    private Result finish(Minecraft client) {
+        if (guiOpen(client)) {
+            client.player.closeContainer();
+        }
+        int rodSlot = InventoryUtil.findRodSlot(
+                client, AutoFishConfig.INSTANCE.stopOnLowDurability);
+        if (rodSlot == -1) {
+            rodSlot = InventoryUtil.findRodSlot(client, false);
+        }
+        if (rodSlot != -1) {
+            InventoryUtil.equipSlot(client, rodSlot);
+        }
+        target = ItemStack.EMPTY;
+        return Result.DONE;
+    }
+
+    private boolean guiOpen(Minecraft client) {
+        return client.gui.screen() instanceof AbstractContainerScreen
+                && client.player.containerMenu != client.player.inventoryMenu;
+    }
+
+    /** 目标物品在不在主手；不在就从背包里找出来换上。 */
+    private boolean ensureInMainHand(Minecraft client) {
+        if (isTarget(client.player.getMainHandItem())) {
+            return true;
+        }
+        for (int i = 0; i < 36; i++) {
+            if (isTarget(client.player.getInventory().getItem(i))) {
+                InventoryUtil.equipSlot(client, i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 是不是目标那件：同物品、同附魔、同耐久（耐久用来区分同附魔的多件）。 */
+    private boolean isTarget(ItemStack stack) {
+        return !stack.isEmpty()
+                && stack.getItem() == target.getItem()
+                && stack.getDamageValue() == target.getDamageValue()
+                && ItemFilter.enchantsOf(stack).equals(ItemFilter.enchantsOf(target));
+    }
+
+    /** 可比较的附魔表：去掉消失诅咒（不看它）。 */
+    private static Map<String, Integer> comparableEnchants(ItemStack stack) {
+        Map<String, Integer> enchants = new HashMap<>(ItemFilter.enchantsOf(stack));
+        enchants.remove("vanishing_curse");
+        return enchants;
+    }
+
+    /** 读商品 lore 最后一行的拍卖价（$ 开头，支持 k/m/b 后缀），读不到返回 -1。 */
+    private static long parsePrice(ItemStack stack) {
+        ItemLore lore = stack.get(DataComponents.LORE);
+        if (lore == null || lore.lines().isEmpty()) {
+            return -1;
+        }
+        String lastLine = lore.lines().get(lore.lines().size() - 1).getString();
+        Matcher matcher = PRICE_PATTERN.matcher(lastLine);
+        if (!matcher.find()) {
+            return -1;
+        }
+        try {
+            double value = Double.parseDouble(matcher.group(1).replace(",", ""));
+            long multiplier = switch (matcher.group(2).toLowerCase()) {
+                case "k" -> 1_000L;
+                case "m" -> 1_000_000L;
+                case "b" -> 1_000_000_000L;
+                default -> 1L;
+            };
+            return Math.round(value * multiplier);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /** 上架金额写法：整千写成 43k，其余写完整数字。 */
+    private static String formatAmount(long dollars) {
+        return dollars % 1000 == 0 ? (dollars / 1000) + "k" : Long.toString(dollars);
+    }
+
+    /** 当前页内容指纹，用来判断翻页后内容变没变。 */
+    private String signature(Minecraft client) {
+        StringBuilder sb = new StringBuilder();
+        int size = client.player.containerMenu.slots.size() - 36;
+        for (int slot = 0; slot < size; slot++) {
+            ItemStack stack = client.player.containerMenu.getSlot(slot).getItem();
+            sb.append(stack.isEmpty() ? "-" : stack.getItem().getDescriptionId()
+                    + comparableEnchants(stack) + parsePrice(stack)).append(';');
+        }
+        return sb.toString();
+    }
+}

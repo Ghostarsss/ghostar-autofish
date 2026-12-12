@@ -57,7 +57,7 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 
 需要：Minecraft **26.3**、Fabric Loader **≥0.19.3**、[Fabric API](https://modrinth.com/mod/fabric-api)、Java **≥21**。
 
-把 `ghostar-autofish-1.0.4+26.3.jar` 和 Fabric API 一起放进游戏的 `mods` 文件夹即可。纯客户端 mod，单人/多人都能用，服务器不用装。
+把 `ghostar-autofish-1.1.0+26.3.jar` 和 Fabric API 一起放进游戏的 `mods` 文件夹即可。纯客户端 mod，单人/多人都能用，服务器不用装。
 
 ## 配置文件
 
@@ -69,8 +69,11 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 | `anti_afk` | Anti-AFK | `false` |
 | `auto_eat` | 自动吃 | `false` |
 | `stop_on_low_durability` | 低耐久换竿/停机 | `true` |
-| `donut_sell` | Donut 自动售卖 | `false` |
+| `donut_sell` | Donut 拍卖上架 | 弓/钓鱼竿可设为第三种状态「拍卖上架」（需开启 Donut）：钓到后立刻换到主手，自动 `/ah bow` / `/ah fishing_rod` 查同附魔商品（不看耐久与消失诅咒，绝不左击商品，右下角翻页），读 lore 最后一行拍卖价后 `/ah sell <价-压价>` 上架，压价可在设置里改（默认 3k）；4 个附魔的钓鱼竿不允许上架，直接保留。无论成败都换回鱼竿继续钓鱼 |
+| Donut 自动售卖 | `false` |
 | `language` | 界面语言：`en` 英文 / `zh` 中文 | `en` |
+| `auction_items` | 设为拍卖上架的物品（弓/钓鱼竿） | 空 |
+| `auction_undercut_k` | 拍卖上架压价（k） | `3` |
 | `sell_command` | 售卖命令（不带斜杠） | `sell` |
 | `watchdog_seconds` | 浮漂看门狗秒数，0 关闭 | `50` |
 | `junk_items` | 不保留物品列表（描述 id，逗号分隔；Donut 关时扔出、开时卖掉） | 11 种垃圾 |
@@ -87,6 +90,7 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 | `config/AutoFishConfig` | 全部配置的唯一入口：开关、过滤、附魔等级、售卖命令；读写 `config/ghostar-autofish.properties`，改动即落盘 |
 | `core/FishingController` | 钓鱼状态机：抛竿/等水花/收竿/重抛、看门狗、自动吃、Anti-AFK、背包满调度、统一启停（保证恢复 `pauseOnLostFocus`） |
 | `core/DepositHandler` | 存箱流程：找最近箱子 → 转头打开 → 逐件存入 → 关箱恢复视角；失败明确报错 |
+| `core/AuctionHandler` | Donut 拍卖上架：换主手、/ah 查同附魔、翻页读价、/ah sell 压价上架、换回鱼竿 |
 | `core/DonutSellHandler` | Donut 售卖流程：发 `/sell` → 只放入不保留物品 → 点右下角售卖格 → 确认腾空；失败明确报错 |
 | `core/ItemFilter` | 背包监视：钓获分类统计、PING 提醒、不保留物品扔出（Donut 开时改为攒着卖）、附魔保护判定（读数据组件，与语言无关） |
 | `core/LootCatalog` | 数据目录：21 种钓鱼产物、宝藏/鱼/垃圾分类、39 种附魔定义 |

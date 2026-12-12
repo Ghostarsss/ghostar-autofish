@@ -41,6 +41,8 @@ public final class AutoFishConfig {
     public String language = "en";
     /** 产物目录版本：旧配置升级时给新增物品补默认设置用。 */
     public int lootVersion = 1;
+    /** 拍卖上架压价（k）：找到同附魔商品后按 拍卖价 - 这个数 上架。默认 3k。 */
+    public int auctionUndercutK = 3;
 
     public boolean isChinese() {
         return "zh".equals(language);
@@ -49,6 +51,8 @@ public final class AutoFishConfig {
     // 过滤
     public final Set<Item> junkItems = new HashSet<>();
     public final Set<Item> pingItems = new HashSet<>();
+    /** 设为「拍卖上架」的物品（仅弓/钓鱼竿，Donut 开启时才生效）。 */
+    public final Set<Item> auctionItems = new HashSet<>();
     /** 附魔 id 路径 -> 保留的最低等级，-1 = 不保留。 */
     public final Map<String, Integer> enchantKeep = new LinkedHashMap<>();
 
@@ -108,6 +112,13 @@ public final class AutoFishConfig {
             lootVersion = 1;
         }
         readItems(props.getProperty("ping_items"), pingItems);
+        readItems(props.getProperty("auction_items"), auctionItems);
+        try {
+            auctionUndercutK = Math.max(0, Integer.parseInt(
+                    props.getProperty("auction_undercut_k", "3")));
+        } catch (NumberFormatException ignored) {
+            auctionUndercutK = 3;
+        }
         for (String key : props.stringPropertyNames()) {
             if (key.startsWith("enchant.")) {
                 try {
@@ -133,6 +144,8 @@ public final class AutoFishConfig {
         props.setProperty("watchdog_seconds", Integer.toString(watchdogSeconds));
         props.setProperty("junk_items", joinItems(junkItems));
         props.setProperty("ping_items", joinItems(pingItems));
+        props.setProperty("auction_items", joinItems(auctionItems));
+        props.setProperty("auction_undercut_k", Integer.toString(auctionUndercutK));
         enchantKeep.forEach((id, level) -> props.setProperty("enchant." + id, level.toString()));
         try {
             Files.createDirectories(file().getParent());

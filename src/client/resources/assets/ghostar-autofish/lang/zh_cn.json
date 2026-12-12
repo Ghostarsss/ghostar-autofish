@@ -47,5 +47,10 @@
   "key.ghostar-autofish.menu": "打开自动钓鱼菜单",
   "key.ghostar-autofish.toggle": "开关自动钓鱼",
   "ghostar-autofish.stop.still_full": "§c自动钓鱼已停止：存完背包仍满，请清理背包或换个箱子！",
-  "ghostar-autofish.settings.language": "语言：中文"
+  "ghostar-autofish.settings.language": "语言：中文",
+  "ghostar-autofish.filter.auction": "%s：拍卖上架",
+  "ghostar-autofish.settings.auction_undercut": "拍卖压价：%sk",
+  "ghostar-autofish.auction.listing": "拍卖上架 %s：/ah sell %s",
+  "ghostar-autofish.auction.not_found": "拍卖行没找到同附魔的 %s，跳过上架",
+  "ghostar-autofish.auction.skipped_rod": "4 个附魔的钓鱼竿不上架拍卖行，已保留"
 }

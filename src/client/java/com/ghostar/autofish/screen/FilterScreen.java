@@ -15,7 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * 主菜单（B 键）：20 种钓鱼产物逐个设置保留/丢弃与提醒，
+ * 主菜单（B 键）：21 种钓鱼产物逐个设置保留/不保留与提醒，
+ * 弓/钓鱼竿在 Donut 开启时多一个「拍卖上架」状态；
  * 附魔书/鱼竿/弓可进附魔保留等级页；右上角进设置与统计。
  * 所有改动立即保存到配置文件。
  */
@@ -74,13 +75,11 @@ public class FilterScreen extends Screen {
         for (int i = start; i < end; i++) {
             Item item = filtered.get(i);
             Component name = LootCatalog.displayName(item);
-            addRenderableWidget(Button.builder(keepLabel(name, config.junkItems.contains(item)),
+            addRenderableWidget(Button.builder(keepLabel(name, config, item),
                             button -> {
-                                if (!config.junkItems.remove(item)) {
-                                    config.junkItems.add(item);
-                                }
+                                cycleFilterState(config, item);
                                 config.save();
-                                button.setMessage(keepLabel(name, config.junkItems.contains(item)));
+                                button.setMessage(keepLabel(name, config, item));
                             })
                     .bounds(x, y, 140, 20).build());
             addRenderableWidget(Button.builder(pingLabel(config.pingItems.contains(item)),
@@ -124,9 +123,35 @@ public class FilterScreen extends Screen {
                 .bounds(width / 2 - 100, height - 25, 200, 20).build());
     }
 
-    private static Component keepLabel(Component name, boolean drop) {
+    private static Component keepLabel(Component name, AutoFishConfig config, Item item) {
+        if (config.auctionItems.contains(item)) {
+            return Texts.t("ghostar-autofish.filter.auction", name);
+        }
         return Texts.t(
-                drop ? "ghostar-autofish.filter.drop" : "ghostar-autofish.filter.keep", name);
+                config.junkItems.contains(item)
+                        ? "ghostar-autofish.filter.drop" : "ghostar-autofish.filter.keep",
+                name);
+    }
+
+    /**
+     * 过滤状态循环：保留 -> 不保留 -> 拍卖上架 -> 保留。
+     * 拍卖上架只有弓/钓鱼竿、且设置里开启了 Donut 时才能选；
+     * Donut 没开时只在保留/不保留之间切换。
+     */
+    private static void cycleFilterState(AutoFishConfig config, Item item) {
+        boolean auctionable = config.donutSell
+                && (item == Items.BOW || item == Items.FISHING_ROD);
+        if (config.auctionItems.remove(item)) {
+            // 拍卖上架 -> 保留
+        } else if (config.junkItems.remove(item)) {
+            // 不保留 -> 拍卖上架（可上架时）或保留
+            if (auctionable) {
+                config.auctionItems.add(item);
+            }
+        } else {
+            // 保留 -> 不保留
+            config.junkItems.add(item);
+        }
     }
 
     private static Component pingLabel(boolean ping) {

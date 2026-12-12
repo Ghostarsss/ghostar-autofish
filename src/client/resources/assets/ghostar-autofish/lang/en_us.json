@@ -47,5 +47,10 @@
   "key.ghostar-autofish.menu": "Open AutoFish Menu",
   "key.ghostar-autofish.toggle": "Toggle AutoFish",
   "ghostar-autofish.stop.still_full": "§cAutoFish stopped: inventory still full after depositing, please clear it or use another chest!",
-  "ghostar-autofish.settings.language": "Language: English"
+  "ghostar-autofish.settings.language": "Language: English",
+  "ghostar-autofish.filter.auction": "%s: AH Sell",
+  "ghostar-autofish.settings.auction_undercut": "AH undercut: %sk",
+  "ghostar-autofish.auction.listing": "Listing %s on AH: /ah sell %s",
+  "ghostar-autofish.auction.not_found": "No matching %s on AH, skipping listing",
+  "ghostar-autofish.auction.skipped_rod": "Rod with 4 enchantments kept, not listed on AH"
 }

@@ -1,6 +1,8 @@
 package com.ghostar.autofish.core;
 
 import com.ghostar.autofish.config.AutoFishConfig;
+import java.util.ArrayDeque;
+import java.util.Queue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -23,7 +25,7 @@ public final class FishingController {
 
     public static final FishingController INSTANCE = new FishingController();
 
-    private enum State {OFF, CAST_WAIT, FISHING, REEL_WAIT, EATING, DEPOSITING, SELLING}
+    private enum State {OFF, CAST_WAIT, FISHING, REEL_WAIT, EATING, DEPOSITING, SELLING, AUCTIONING}
 
     private State state = State.OFF;
     private int timer;
@@ -43,6 +45,30 @@ public final class FishingController {
 
     private final DepositHandler depositHandler = new DepositHandler();
     private final DonutSellHandler sellHandler = new DonutSellHandler();
+    private final AuctionHandler auctionHandler = new AuctionHandler();
+    /** 待上架拍卖行的钓获（弓/钓鱼竿），钓到后立刻处理，不等背包满。 */
+    private final Queue<ItemStack> auctionQueue = new ArrayDeque<>();
+
+    public void queueAuction(ItemStack caught) {
+        // 去重：换主手/换回鱼竿造成的槽位变化也会触发“新获得”，
+        // 同一件（同物品、同耐久、同附魔）只排一次队。
+        if (sameItem(auctionHandler.targetSnapshot(), caught)) {
+            return;
+        }
+        for (ItemStack queued : auctionQueue) {
+            if (sameItem(queued, caught)) {
+                return;
+            }
+        }
+        auctionQueue.add(caught);
+    }
+
+    private static boolean sameItem(ItemStack a, ItemStack b) {
+        return !a.isEmpty() && !b.isEmpty()
+                && a.getItem() == b.getItem()
+                && a.getDamageValue() == b.getDamageValue()
+                && ItemFilter.enchantsOf(a).equals(ItemFilter.enchantsOf(b));
+    }
 
     public boolean isEnabled() {
         return state != State.OFF;
@@ -64,6 +90,7 @@ public final class FishingController {
             bobberGraceTicks = 0;
             awaitingBobberGone = false;
             awaitingBobberTicks = 0;
+            auctionQueue.clear();
         } else {
             state = State.OFF;
             client.options.pauseOnLostFocus = savedPauseOnLostFocus;
@@ -113,7 +140,8 @@ public final class FishingController {
         }
 
         AutoFishConfig config = AutoFishConfig.INSTANCE;
-        if (config.antiAfk && state != State.DEPOSITING && state != State.SELLING) {
+        if (config.antiAfk && state != State.DEPOSITING && state != State.SELLING
+                && state != State.AUCTIONING) {
             if (++afkTimer > 1200) {
                 afkTimer = 0;
                 client.player.setYRot(client.player.getYRot() + (Math.random() > 0.5 ? 5 : -5));
@@ -121,6 +149,17 @@ public final class FishingController {
                     client.player.jumpFromGround();
                 }
             }
+        }
+
+        // 拍卖上架优先：钓到设为上架的弓/竿就立刻处理，不等背包满、不先重抛
+        if (!auctionQueue.isEmpty()
+                && state != State.AUCTIONING && state != State.DEPOSITING
+                && state != State.SELLING && state != State.EATING) {
+            if (client.player.fishing != null) {
+                reelIn(client, false);
+            }
+            auctionHandler.start(auctionQueue.poll());
+            state = State.AUCTIONING;
         }
 
         switch (state) {
@@ -169,6 +208,12 @@ public final class FishingController {
                     stopWithMessage(client, "ghostar-autofish.stop.sell_no_gui");
                 } else if (result == DonutSellHandler.Result.FAILED_STILL_FULL) {
                     stopWithMessage(client, "ghostar-autofish.stop.sell_still_full");
+                }
+            }
+            case AUCTIONING -> {
+                if (auctionHandler.tick(client) == AuctionHandler.Result.DONE) {
+                    state = State.CAST_WAIT;
+                    timer = 15;
                 }
             }
             case OFF -> {
