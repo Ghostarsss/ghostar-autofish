@@ -58,7 +58,7 @@ public final class FishingController {
             client.options.keyUse.setDown(false);
         }
         if (client.player != null) {
-            client.player.sendOverlayMessage(Component.translatable(
+            client.player.sendOverlayMessage(Texts.t(
                     enable ? "ghostar-autofish.state.on" : "ghostar-autofish.state.off"));
         }
     }
@@ -66,7 +66,7 @@ public final class FishingController {
     private void stopWithMessage(Minecraft client, String key) {
         setEnabled(client, false);
         if (client.player != null) {
-            client.player.sendOverlayMessage(Component.translatable(key));
+            client.player.sendOverlayMessage(Texts.t(key));
         }
     }
 
@@ -96,7 +96,7 @@ public final class FishingController {
         if (client.player.getHealth() < 6.0F) {
             setEnabled(client, false);
             client.player.connection.getConnection().disconnect(
-                    Component.translatable("ghostar-autofish.stop.low_health"));
+                    Texts.t("ghostar-autofish.stop.low_health"));
             return;
         }
 
@@ -185,7 +185,7 @@ public final class FishingController {
         int watchdog = AutoFishConfig.INSTANCE.watchdogSeconds;
         if (watchdog > 0 && ++watchdogTicks > watchdog * 20) {
             client.player.sendOverlayMessage(
-                    Component.translatable("ghostar-autofish.watchdog.recast"));
+                    Texts.t("ghostar-autofish.watchdog.recast"));
             reelIn(client, false);
         }
     }
@@ -229,7 +229,7 @@ public final class FishingController {
         }
         boolean swapped = InventoryUtil.equipSlot(client, slot);
         client.player.sendOverlayMessage(
-                Component.translatable("ghostar-autofish.rod.swapped"));
+                Texts.t("ghostar-autofish.rod.swapped"));
         state = State.CAST_WAIT;
         timer = swapped ? 10 : 2;
         return false;

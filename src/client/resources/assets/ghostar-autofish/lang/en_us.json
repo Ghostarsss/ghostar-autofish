@@ -46,5 +46,6 @@
   "ghostar-autofish.watchdog.recast": "§eAutoFish: bobber timed out, recasting",
   "key.ghostar-autofish.menu": "Open AutoFish Menu",
   "key.ghostar-autofish.toggle": "Toggle AutoFish",
-  "ghostar-autofish.stop.still_full": "§cAutoFish stopped: inventory still full after depositing, please clear it or use another chest!"
+  "ghostar-autofish.stop.still_full": "§cAutoFish stopped: inventory still full after depositing, please clear it or use another chest!",
+  "ghostar-autofish.settings.language": "Language: English"
 }

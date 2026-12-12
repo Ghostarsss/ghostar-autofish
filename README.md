@@ -24,7 +24,7 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 | 低血量保护 | 血量低于 3 颗心直接断开服务器连接并停机 |
 | 挂机不暂停 | 开启时关闭「失去焦点暂停」，切出窗口继续钓；任何停机路径都会恢复原设置 |
 | 统计 | 挂机时长、抛竿/成功收竿、鱼/宝藏/垃圾、经验估算、上钩成功率、宝藏率，可一键重置 |
-| 双语界面 | 简体中文 + English，按键名、菜单、提示全部本地化 |
+| 双语界面 | 设置里可切换中文/English（默认英文），独立于游戏语言；菜单、提示、物品与附魔名全部跟随 |
 
 ## 按键
 
@@ -39,7 +39,7 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 
 1. 站到水边，面朝要钓鱼的水面（浮漂落点由你的视角决定）。
 2. 按 `V` 开启，mod 会自己找鱼竿（主手没有就从背包拿）、自动抛竿开始循环。
-3. 按 `B` 打开菜单：给每种产物设保留/不保留和提醒；右上角进「设置」开真人延迟、Anti-AFK、自动吃、Donut 自动售卖等；「统计」看本次成绩。
+3. 按 `B` 打开菜单：给每种产物设保留/不保留和提醒；右上角进「设置」开真人延迟、Anti-AFK、自动吃、Donut 自动售卖、切换界面语言（默认英文）等；「统计」看本次成绩。
 4. 背包满时二选一：
    - **存箱模式**（默认）：在身边 2 格内放一个箱子/木桶，mod 自动存物；
    - **Donut 售卖模式**：在设置里打开「Donut 自动售卖」，不保留物品不再扔出、攒在背包里，背包满时自动 `/sell` 只卖掉不保留物品，不需要箱子。
@@ -57,7 +57,7 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 
 需要：Minecraft **26.3**、Fabric Loader **≥0.19.3**、[Fabric API](https://modrinth.com/mod/fabric-api)、Java **≥21**。
 
-把 `ghostar-autofish-1.0.1+26.3.jar` 和 Fabric API 一起放进游戏的 `mods` 文件夹即可。纯客户端 mod，单人/多人都能用，服务器不用装。
+把 `ghostar-autofish-1.0.2+26.3.jar` 和 Fabric API 一起放进游戏的 `mods` 文件夹即可。纯客户端 mod，单人/多人都能用，服务器不用装。
 
 ## 配置文件
 
@@ -70,6 +70,7 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 | `auto_eat` | 自动吃 | `false` |
 | `stop_on_low_durability` | 低耐久换竿/停机 | `true` |
 | `donut_sell` | Donut 自动售卖 | `false` |
+| `language` | 界面语言：`en` 英文 / `zh` 中文 | `en` |
 | `sell_command` | 售卖命令（不带斜杠） | `sell` |
 | `watchdog_seconds` | 浮漂看门狗秒数，0 关闭 | `50` |
 | `junk_items` | 不保留物品列表（描述 id，逗号分隔；Donut 关时扔出、开时卖掉） | 10 种垃圾 |
@@ -90,11 +91,12 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 | `core/ItemFilter` | 背包监视：钓获分类统计、PING 提醒、不保留物品扔出（Donut 开时改为攒着卖）、附魔保护判定（读数据组件，与语言无关） |
 | `core/LootCatalog` | 数据目录：20 种钓鱼产物、宝藏/鱼/垃圾分类、39 种附魔定义 |
 | `core/InventoryUtil` | 背包工具：空位计数、找鱼竿/食物、装备到主手 |
+| `core/Texts` | 中英双语文案表，按设置语言取词，独立于游戏语言 |
 | `core/Stats` | 统计计数与口径：成功率 = 成功收竿/抛竿，宝藏率 = 宝藏/抛竿 |
 | `mixin/SoundMixin` | 上钩检测：拦截声音包里的浮漂水花声 |
 | `screen/FilterScreen` | 主菜单：产物保留/不保留/提醒、搜索、分页 |
 | `screen/EnchantFilterScreen` | 附魔保留等级页（附魔名走原版翻译） |
-| `screen/SettingsScreen` | 设置页：五个开关 + 看门狗秒数 |
+| `screen/SettingsScreen` | 设置页：五个开关 + 语言切换 + 看门狗秒数 |
 | `screen/StatsScreen` | 统计页 + 重置按钮 |
 | `assets/ghostar-autofish/lang/` | `zh_cn.json` / `en_us.json` 双语文本 |
 

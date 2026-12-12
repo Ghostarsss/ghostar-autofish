@@ -80,9 +80,8 @@ public final class ItemFilter {
         }
         if (AutoFishConfig.INSTANCE.pingItems.contains(item)) {
             client.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
-            client.player.sendOverlayMessage(Component.translatable(
-                    "ghostar-autofish.ping.caught",
-                    Component.translatable(item.getDescriptionId())));
+            client.player.sendOverlayMessage(Texts.t("ghostar-autofish.ping.caught",
+                    LootCatalog.displayName(item)));
         }
     }
 

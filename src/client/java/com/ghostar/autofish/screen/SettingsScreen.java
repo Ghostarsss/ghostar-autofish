@@ -1,6 +1,7 @@
 package com.ghostar.autofish.screen;
 
 import com.ghostar.autofish.config.AutoFishConfig;
+import com.ghostar.autofish.core.Texts;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -10,14 +11,15 @@ import net.minecraft.network.chat.Component;
 
 /**
  * 设置页：真人延迟、Anti-AFK、自动吃、低耐久停机、Donut 自动售卖、
- * 浮漂看门狗秒数。每一项改动立即保存，重启不丢失。
+ * 界面语言（中/英切换，默认英文）、浮漂看门狗秒数。
+ * 每一项改动立即保存，重启不丢失。
  */
 public class SettingsScreen extends Screen {
 
     private final Screen parent;
 
     public SettingsScreen(Screen parent) {
-        super(Component.translatable("ghostar-autofish.screen.settings"));
+        super(Texts.t("ghostar-autofish.screen.settings"));
         this.parent = parent;
     }
 
@@ -37,6 +39,15 @@ public class SettingsScreen extends Screen {
                 () -> config.stopOnLowDurability, v -> config.stopOnLowDurability = v);
         y = addToggle(x, y, "ghostar-autofish.settings.donut_sell",
                 () -> config.donutSell, v -> config.donutSell = v);
+        addRenderableWidget(Button.builder(
+                        Texts.t("ghostar-autofish.settings.language"), button -> {
+                            config.language = config.isChinese() ? "en" : "zh";
+                            config.save();
+                            // 重建界面，让所有文案立刻换成新语言
+                            minecraft.gui.setScreen(new SettingsScreen(parent));
+                        })
+                .bounds(x, y, 200, 20).build());
+        y += 25;
         addRenderableWidget(Button.builder(watchdogLabel(config), button -> {
                     config.watchdogSeconds = switch (config.watchdogSeconds) {
                         case 30 -> 50;
@@ -49,7 +60,7 @@ public class SettingsScreen extends Screen {
                 })
                 .bounds(x, y, 200, 20).build());
         addRenderableWidget(Button.builder(
-                        Component.translatable("ghostar-autofish.screen.back"),
+                        Texts.t("ghostar-autofish.screen.back"),
                         button -> minecraft.gui.setScreen(parent))
                 .bounds(width / 2 - 100, height - 30, 200, 20).build());
     }
@@ -65,20 +76,20 @@ public class SettingsScreen extends Screen {
     }
 
     private static Component toggleLabel(String key, boolean on) {
-        return Component.translatable(key).append(Component.translatable(
+        return Texts.t(key).append(Texts.t(
                 on ? "ghostar-autofish.settings.on" : "ghostar-autofish.settings.off"));
     }
 
     private static Component watchdogLabel(AutoFishConfig config) {
         return config.watchdogSeconds == 0
-                ? Component.translatable("ghostar-autofish.settings.watchdog_off")
-                : Component.translatable("ghostar-autofish.settings.watchdog", config.watchdogSeconds);
+                ? Texts.t("ghostar-autofish.settings.watchdog_off")
+                : Texts.t("ghostar-autofish.settings.watchdog", config.watchdogSeconds);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, width, height, -872415232);
         super.extractRenderState(context, mouseX, mouseY, delta);
-        context.centeredText(font, title, width / 2, 10, -1);
+        context.centeredText(font, Texts.t("ghostar-autofish.screen.settings"), width / 2, 10, -1);
     }
 }

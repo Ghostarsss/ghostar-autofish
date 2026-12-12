@@ -24,7 +24,7 @@ A client-side Fabric auto-fishing mod for Minecraft **26.3**: auto-cast, splash 
 | Low-health protection | Disconnects below 3 hearts |
 | No focus pause | Disables pause-on-lost-focus while enabled; restored on every stop path |
 | Stats | Uptime, casts/hooks, fish/treasure/junk, XP estimate, hook rate and treasure rate, with reset |
-| Bilingual UI | Simplified Chinese + English, including keybind names |
+| Bilingual UI | Switch Chinese/English in Settings (English by default), independent of the game language; menus, messages, item and enchantment names all follow |
 
 ## Keys
 
@@ -39,7 +39,7 @@ Both can be rebound under Options → Controls → Miscellaneous.
 
 1. Face the water you want to fish in.
 2. Press `V`. The mod finds a rod (main hand or inventory) and casts automatically.
-3. Press `B` for the menu: set keep/drop/ping per item; use Settings for human delay, anti-AFK, auto-eat and Donut auto sell; Stats shows the session.
+3. Press `B` for the menu: set keep/drop/ping per item; use Settings for human delay, anti-AFK, auto-eat, Donut auto sell and UI language (English by default); Stats shows the session.
 4. Full inventory, pick one:
    - **Chest mode** (default): keep a chest/barrel within 2 blocks.
    - **Donut sell mode**: enable "Donut Auto Sell" in Settings; only non-keep items are sold via `/sell`, no chest needed.
@@ -55,11 +55,11 @@ Both can be rebound under Options → Controls → Miscellaneous.
 
 ## Installation
 
-Requires Minecraft **26.3**, Fabric Loader **≥0.19.3**, [Fabric API](https://modrinth.com/mod/fabric-api), Java **≥21**. Put `ghostar-autofish-1.0.1+26.3.jar` plus Fabric API in your `mods` folder. Client-only; works in singleplayer and multiplayer.
+Requires Minecraft **26.3**, Fabric Loader **≥0.19.3**, [Fabric API](https://modrinth.com/mod/fabric-api), Java **≥21**. Put `ghostar-autofish-1.0.2+26.3.jar` plus Fabric API in your `mods` folder. Client-only; works in singleplayer and multiplayer.
 
 ## Config
 
-`config/ghostar-autofish.properties`, created on first run and updated live from the GUI: `human_delay`, `anti_afk`, `auto_eat`, `stop_on_low_durability` (default `true`), `donut_sell`, `sell_command` (default `sell`), `watchdog_seconds` (default `50`, 0 = off), `junk_items`, `ping_items`, and `enchant.<id>` minimum keep levels (-1 = don't keep).
+`config/ghostar-autofish.properties`, created on first run and updated live from the GUI: `human_delay`, `anti_afk`, `auto_eat`, `stop_on_low_durability` (default `true`), `donut_sell`, `language` (`en`/`zh`, default `en`), `sell_command` (default `sell`), `watchdog_seconds` (default `50`, 0 = off), `junk_items`, `ping_items`, and `enchant.<id>` minimum keep levels (-1 = don't keep).
 
 ## Module layout
 

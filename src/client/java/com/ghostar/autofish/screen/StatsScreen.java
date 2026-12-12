@@ -1,5 +1,7 @@
 package com.ghostar.autofish.screen;
 
+import com.ghostar.autofish.core.Texts;
+
 import com.ghostar.autofish.core.Stats;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -12,7 +14,7 @@ public class StatsScreen extends Screen {
     private final Screen parent;
 
     public StatsScreen(Screen parent) {
-        super(Component.translatable("ghostar-autofish.screen.stats"));
+        super(Texts.t("ghostar-autofish.screen.stats"));
         this.parent = parent;
     }
 
@@ -20,11 +22,11 @@ public class StatsScreen extends Screen {
     protected void init() {
         super.init();
         addRenderableWidget(Button.builder(
-                        Component.translatable("ghostar-autofish.stats.reset"),
+                        Texts.t("ghostar-autofish.stats.reset"),
                         button -> Stats.reset())
                 .bounds(width / 2 - 100, height - 55, 200, 20).build());
         addRenderableWidget(Button.builder(
-                        Component.translatable("ghostar-autofish.screen.back"),
+                        Texts.t("ghostar-autofish.screen.back"),
                         button -> minecraft.gui.setScreen(parent))
                 .bounds(width / 2 - 100, height - 30, 200, 20).build());
     }
@@ -33,7 +35,7 @@ public class StatsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, width, height, -872415232);
         super.extractRenderState(context, mouseX, mouseY, delta);
-        context.centeredText(font, title, width / 2, 10, -1);
+        context.centeredText(font, Texts.t("ghostar-autofish.screen.stats"), width / 2, 10, -1);
         int y = 40;
         y = line(context, y, "ghostar-autofish.stats.uptime", Stats.uptime());
         y = line(context, y, "ghostar-autofish.stats.casts", Stats.casts);
@@ -47,7 +49,7 @@ public class StatsScreen extends Screen {
     }
 
     private int line(GuiGraphicsExtractor context, int y, String key, Object value) {
-        context.centeredText(font, Component.translatable(key, value), width / 2, y, -1);
+        context.centeredText(font, Texts.t(key, value), width / 2, y, -1);
         return y + 18;
     }
 }

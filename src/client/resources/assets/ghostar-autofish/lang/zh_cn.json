@@ -46,5 +46,6 @@
   "ghostar-autofish.watchdog.recast": "§e自动钓鱼：浮漂超时，收竿重抛",
   "key.ghostar-autofish.menu": "打开自动钓鱼菜单",
   "key.ghostar-autofish.toggle": "开关自动钓鱼",
-  "ghostar-autofish.stop.still_full": "§c自动钓鱼已停止：存完背包仍满，请清理背包或换个箱子！"
+  "ghostar-autofish.stop.still_full": "§c自动钓鱼已停止：存完背包仍满，请清理背包或换个箱子！",
+  "ghostar-autofish.settings.language": "语言：中文"
 }

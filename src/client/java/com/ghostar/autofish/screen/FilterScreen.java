@@ -1,6 +1,7 @@
 package com.ghostar.autofish.screen;
 
 import com.ghostar.autofish.config.AutoFishConfig;
+import com.ghostar.autofish.core.Texts;
 import com.ghostar.autofish.core.LootCatalog;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +32,7 @@ public class FilterScreen extends Screen {
     private int page;
 
     public FilterScreen(Screen parent) {
-        super(Component.translatable("ghostar-autofish.screen.filter"));
+        super(Texts.t("ghostar-autofish.screen.filter"));
         this.parent = parent;
     }
 
@@ -39,7 +40,7 @@ public class FilterScreen extends Screen {
     protected void init() {
         super.init();
         searchField = new EditBox(font, width / 2 - 100, 25, 200, 15,
-                Component.translatable("ghostar-autofish.screen.search"));
+                Texts.t("ghostar-autofish.screen.search"));
         searchField.setResponder(s -> refreshWidgets());
         refreshWidgets();
     }
@@ -50,19 +51,18 @@ public class FilterScreen extends Screen {
         addRenderableWidget(searchField);
         setFocused(searchField);
         addRenderableWidget(Button.builder(
-                        Component.translatable("ghostar-autofish.screen.settings"),
+                        Texts.t("ghostar-autofish.screen.settings"),
                         button -> minecraft.gui.setScreen(new SettingsScreen(this)))
                 .bounds(width / 2 + 110, 23, 60, 20).build());
         addRenderableWidget(Button.builder(
-                        Component.translatable("ghostar-autofish.screen.stats"),
+                        Texts.t("ghostar-autofish.screen.stats"),
                         button -> minecraft.gui.setScreen(new StatsScreen(this)))
                 .bounds(width / 2 + 175, 23, 50, 20).build());
 
         AutoFishConfig config = AutoFishConfig.INSTANCE;
         String search = searchField.getValue().toLowerCase();
         List<Item> filtered = LootCatalog.ALL_LOOT.stream()
-                .filter(item -> Component.translatable(item.getDescriptionId())
-                        .getString().toLowerCase().contains(search))
+                .filter(item -> LootCatalog.itemMatches(item, search))
                 .toList();
         int maxPages = Math.max(1, (int) Math.ceil(filtered.size() / (double) ITEMS_PER_PAGE));
         page = Math.min(page, maxPages - 1);
@@ -73,7 +73,7 @@ public class FilterScreen extends Screen {
         int end = Math.min(start + ITEMS_PER_PAGE, filtered.size());
         for (int i = start; i < end; i++) {
             Item item = filtered.get(i);
-            Component name = Component.translatable(item.getDescriptionId());
+            Component name = LootCatalog.displayName(item);
             addRenderableWidget(Button.builder(keepLabel(name, config.junkItems.contains(item)),
                             button -> {
                                 if (!config.junkItems.remove(item)) {
@@ -94,7 +94,7 @@ public class FilterScreen extends Screen {
                     .bounds(x + 145, y, 40, 20).build());
             if (item == Items.ENCHANTED_BOOK || item == Items.FISHING_ROD || item == Items.BOW) {
                 addRenderableWidget(Button.builder(
-                                Component.translatable("ghostar-autofish.filter.level"),
+                                Texts.t("ghostar-autofish.filter.level"),
                                 button -> minecraft.gui.setScreen(new EnchantFilterScreen(this, item)))
                         .bounds(x + 190, y, 30, 20).build());
             }
@@ -119,18 +119,18 @@ public class FilterScreen extends Screen {
             }
         }).bounds(width / 2 + 20, height - 45, 20, 20).build());
         addRenderableWidget(Button.builder(
-                        Component.translatable("ghostar-autofish.screen.back"),
+                        Texts.t("ghostar-autofish.screen.back"),
                         button -> minecraft.gui.setScreen(parent))
                 .bounds(width / 2 - 100, height - 25, 200, 20).build());
     }
 
     private static Component keepLabel(Component name, boolean drop) {
-        return Component.translatable(
+        return Texts.t(
                 drop ? "ghostar-autofish.filter.drop" : "ghostar-autofish.filter.keep", name);
     }
 
     private static Component pingLabel(boolean ping) {
-        return Component.translatable(
+        return Texts.t(
                 ping ? "ghostar-autofish.filter.ping" : "ghostar-autofish.filter.mute");
     }
 
@@ -141,9 +141,9 @@ public class FilterScreen extends Screen {
         for (ItemPos pos : itemPositions) {
             context.item(new ItemStack(pos.item()), pos.x(), pos.y());
         }
-        context.centeredText(font, title, width / 2, 10, -1);
+        context.centeredText(font, Texts.t("ghostar-autofish.screen.filter"), width / 2, 10, -1);
         context.centeredText(font,
-                Component.translatable("ghostar-autofish.screen.page", page + 1),
+                Texts.t("ghostar-autofish.screen.page", page + 1),
                 width / 2, height - 40, -1);
     }
 }

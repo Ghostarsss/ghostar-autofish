@@ -36,6 +36,12 @@ public final class AutoFishConfig {
     public String sellCommand = "sell";
     /** 浮漂超时看门狗秒数：超过没水花就收竿重抛；0 = 关闭。 */
     public int watchdogSeconds = 50;
+    /** 界面语言：en = English（默认），zh = 中文。独立于游戏语言。 */
+    public String language = "en";
+
+    public boolean isChinese() {
+        return "zh".equals(language);
+    }
 
     // 过滤
     public final Set<Item> junkItems = new HashSet<>();
@@ -77,6 +83,7 @@ public final class AutoFishConfig {
         autoEat = bool(props, "auto_eat", autoEat);
         stopOnLowDurability = bool(props, "stop_on_low_durability", stopOnLowDurability);
         donutSell = bool(props, "donut_sell", donutSell);
+        language = "zh".equals(props.getProperty("language", "en")) ? "zh" : "en";
         sellCommand = props.getProperty("sell_command", sellCommand).replace("/", "").trim();
         if (sellCommand.isEmpty()) {
             sellCommand = "sell";
@@ -107,6 +114,7 @@ public final class AutoFishConfig {
         props.setProperty("auto_eat", Boolean.toString(autoEat));
         props.setProperty("stop_on_low_durability", Boolean.toString(stopOnLowDurability));
         props.setProperty("donut_sell", Boolean.toString(donutSell));
+        props.setProperty("language", language);
         props.setProperty("sell_command", sellCommand);
         props.setProperty("watchdog_seconds", Integer.toString(watchdogSeconds));
         props.setProperty("junk_items", joinItems(junkItems));
