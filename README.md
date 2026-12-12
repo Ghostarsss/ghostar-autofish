@@ -57,7 +57,7 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 
 需要：Minecraft **26.3**、Fabric Loader **≥0.19.3**、[Fabric API](https://modrinth.com/mod/fabric-api)、Java **≥21**。
 
-把 `ghostar-autofish-1.1.1+26.3.jar` 和 Fabric API 一起放进游戏的 `mods` 文件夹即可。纯客户端 mod，单人/多人都能用，服务器不用装。
+把 `ghostar-autofish-1.1.2+26.3.jar` 和 Fabric API 一起放进游戏的 `mods` 文件夹即可。纯客户端 mod，单人/多人都能用，服务器不用装。
 
 ## 配置文件
 
@@ -69,7 +69,7 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 | `anti_afk` | Anti-AFK | `false` |
 | `auto_eat` | 自动吃 | `false` |
 | `stop_on_low_durability` | 低耐久换竿/停机 | `true` |
-| `donut_sell` | Donut 拍卖上架 | 弓/钓鱼竿可设为第三种状态「拍卖上架」（需开启 Donut）：钓到后立刻换到主手，自动 `/ah bow` / `/ah fishing_rod` 按顺序查附魔不比咱们差的商品（咱们有的附魔全有且等级不低、可以更好，第一个这样的就按它的价；不看耐久与消失诅咒，绝不左击商品，右下角翻页），读 lore 最后一行拍卖价后 `/ah sell <价-压价>` 上架，压价可在设置里改（默认 3k）；4 个附魔的钓鱼竿不允许上架，直接保留。无论成败都换回鱼竿继续钓鱼 |
+| `donut_sell` | Donut 拍卖上架 | 弓/钓鱼竿可设为第三种状态「拍卖上架」（需开启 Donut）：钓到后立刻换到主手，自动 `/ah bow` / `/ah fishing_rod` 按顺序查附魔不比咱们差的商品（咱们有的附魔全有且等级不低、可以更好，第一个这样的就按它的价；不看耐久与消失诅咒，绝不左击商品，右下角翻页），读 lore 最后一行拍卖价后 `/ah sell <价-压价>` 上架，压价可在设置里改（默认 3k）；4 个附魔的钓鱼竿不允许上架，直接保留。无论成败都换回鱼竿继续钓鱼；翻完所有页没找到也直接继续钓鱼。按 V 开启时主手是已设拍卖上架的弓、或附魔（不含消失诅咒）≤2 个的钓鱼竿，也会直接走上架逻辑 |
 | Donut 自动售卖 | `false` |
 | `language` | 界面语言：`en` 英文 / `zh` 中文 | `en` |
 | `auction_items` | 设为拍卖上架的物品（弓/钓鱼竿） | 空 |

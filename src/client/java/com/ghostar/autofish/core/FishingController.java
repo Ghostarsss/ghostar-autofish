@@ -2,6 +2,7 @@ package com.ghostar.autofish.core;
 
 import com.ghostar.autofish.config.AutoFishConfig;
 import java.util.ArrayDeque;
+import java.util.Map;
 import java.util.Queue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -91,6 +92,7 @@ public final class FishingController {
             awaitingBobberGone = false;
             awaitingBobberTicks = 0;
             auctionQueue.clear();
+            queueMainHandAuction(client);
         } else {
             state = State.OFF;
             client.options.pauseOnLostFocus = savedPauseOnLostFocus;
@@ -99,6 +101,32 @@ public final class FishingController {
         if (client.player != null) {
             client.player.sendOverlayMessage(Texts.t(
                     enable ? "ghostar-autofish.state.on" : "ghostar-autofish.state.off"));
+        }
+    }
+
+    /**
+     * 按 V 开启时主手就是待上架物品的情况：Donut 开 + 该物品设为拍卖上架，
+     * 且主手是弓、或附魔（不含消失诅咒）不超过 2 个的钓鱼竿，
+     * 直接走拍卖上架逻辑，上架完换回鱼竿继续钓鱼。
+     * 没设拍卖上架的物品一律不动，照常钓鱼。
+     */
+    private void queueMainHandAuction(Minecraft client) {
+        AutoFishConfig config = AutoFishConfig.INSTANCE;
+        if (!config.donutSell || client.player == null) {
+            return;
+        }
+        ItemStack main = client.player.getMainHandItem();
+        if (!config.auctionItems.contains(main.getItem())) {
+            return;
+        }
+        if (main.getItem() == Items.BOW) {
+            queueAuction(main.copy());
+        } else if (main.getItem() == Items.FISHING_ROD) {
+            Map<String, Integer> enchants = ItemFilter.enchantsOf(main);
+            enchants.remove("vanishing_curse");
+            if (enchants.size() <= 2) {
+                queueAuction(main.copy());
+            }
         }
     }
 
