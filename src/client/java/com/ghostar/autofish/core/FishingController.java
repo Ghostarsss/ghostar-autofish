@@ -30,6 +30,15 @@ public final class FishingController {
     private int watchdogTicks;
     private int afkTimer;
     private int invCheckTimer;
+    /**
+     * 抛竿后的宽限期（tick）：浮漂实体要等服务器同步到客户端，
+     * player.fishing 才会非空。宽限期内浮漂为空不算消失，
+     * 否则延迟高时会误判、反复抛竿又收竿。
+     */
+    private int bobberGraceTicks;
+    /** 刚收过竿、正在等旧浮漂从客户端消失；消失前不抛新竿。 */
+    private boolean awaitingBobberGone;
+    private int awaitingBobberTicks;
     private boolean savedPauseOnLostFocus = true;
 
     private final DepositHandler depositHandler = new DepositHandler();
@@ -52,6 +61,9 @@ public final class FishingController {
             watchdogTicks = 0;
             afkTimer = 0;
             invCheckTimer = 0;
+            bobberGraceTicks = 0;
+            awaitingBobberGone = false;
+            awaitingBobberTicks = 0;
         } else {
             state = State.OFF;
             client.options.pauseOnLostFocus = savedPauseOnLostFocus;
@@ -167,11 +179,17 @@ public final class FishingController {
 
     private void tickFishing(Minecraft client) {
         if (client.player.fishing == null) {
-            // 浮漂没了（竿断了/被手动收了）：回到抛竿流程重新找竿
+            if (bobberGraceTicks > 0) {
+                // 刚抛竿，浮漂可能还没同步到客户端，先等它出现，别误判重抛
+                bobberGraceTicks--;
+                return;
+            }
+            // 浮漂真没了（竿断了/被手动收了）：回到抛竿流程重新找竿
             state = State.CAST_WAIT;
             timer = 10;
             return;
         }
+        bobberGraceTicks = 0;
         if (tryStartEating(client)) {
             return;
         }
@@ -192,10 +210,21 @@ public final class FishingController {
 
     private void tryCast(Minecraft client) {
         if (client.player.fishing != null) {
+            if (awaitingBobberGone && awaitingBobberTicks < 60) {
+                // 刚收竿，旧浮漂还没从客户端消失：等它没了再抛，
+                // 否则这次 useItem 会变成把浮漂收回来，来回抛收。
+                awaitingBobberTicks += 5;
+                timer = 5;
+                return;
+            }
+            // 浮漂还在（手动抛的，或收竿没生效）：接着钓，不重复抛
+            awaitingBobberGone = false;
             state = State.FISHING;
             watchdogTicks = 0;
+            bobberGraceTicks = 0;
             return;
         }
+        awaitingBobberGone = false;
         if (InventoryUtil.freeSlots(client) <= 1) {
             startInventoryFull(client);
             return;
@@ -208,6 +237,7 @@ public final class FishingController {
         Stats.casts++;
         state = State.FISHING;
         watchdogTicks = 0;
+        bobberGraceTicks = 40;
     }
 
     /**
@@ -235,9 +265,17 @@ public final class FishingController {
         return false;
     }
 
+    /** 标记刚收过竿：旧浮漂消失前不抛新竿。 */
+    private void markReeled() {
+        awaitingBobberGone = true;
+        awaitingBobberTicks = 0;
+        bobberGraceTicks = 0;
+    }
+
     private void reelIn(Minecraft client, boolean hooked) {
         client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
         client.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+        markReeled();
         if (hooked) {
             Stats.hooks++;
             ItemFilter.lootWindowTicks = 40;
@@ -250,6 +288,7 @@ public final class FishingController {
         if (client.player.fishing != null) {
             client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
             client.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+            markReeled();
         }
         if (AutoFishConfig.INSTANCE.donutSell) {
             sellHandler.start();
@@ -272,6 +311,7 @@ public final class FishingController {
         if (client.player.fishing != null) {
             client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
             client.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+            markReeled();
         }
         client.player.getInventory().setSelectedSlot(foodSlot);
         client.options.keyUse.setDown(true);
