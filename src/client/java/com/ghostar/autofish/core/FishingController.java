@@ -1,0 +1,293 @@
+package com.ghostar.autofish.core;
+
+import com.ghostar.autofish.config.AutoFishConfig;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.SwingAnimation;
+
+/**
+ * 钓鱼状态机：抛竿 -> 等水花 -> 收竿 -> 重抛 的主循环，
+ * 以及自动吃、Anti-AFK、背包满存箱/Donut 售卖、低血量保护的调度。
+ *
+ * 相比旧版的修复：
+ * - 开启后自动抛第一竿，不用手动抛；
+ * - 浮漂超时看门狗，卡住自动收竿重抛；
+ * - 任何停机路径（手动关、无竿、低耐久、存箱/售卖失败、低血量）
+ *   都统一走 setEnabled 恢复 pauseOnLostFocus 并松开按键；
+ * - 存箱/售卖失败停机提示，不反复重试死循环。
+ */
+public final class FishingController {
+
+    public static final FishingController INSTANCE = new FishingController();
+
+    private enum State {OFF, CAST_WAIT, FISHING, REEL_WAIT, EATING, DEPOSITING, SELLING}
+
+    private State state = State.OFF;
+    private int timer;
+    private int watchdogTicks;
+    private int afkTimer;
+    private int invCheckTimer;
+    private boolean savedPauseOnLostFocus = true;
+
+    private final DepositHandler depositHandler = new DepositHandler();
+    private final DonutSellHandler sellHandler = new DonutSellHandler();
+
+    public boolean isEnabled() {
+        return state != State.OFF;
+    }
+
+    /** 唯一开关入口：所有启停都经过这里，保证副作用成对恢复。 */
+    public void setEnabled(Minecraft client, boolean enable) {
+        if (enable == isEnabled()) {
+            return;
+        }
+        if (enable) {
+            savedPauseOnLostFocus = client.options.pauseOnLostFocus;
+            client.options.pauseOnLostFocus = false;
+            state = State.CAST_WAIT;
+            timer = 10;
+            watchdogTicks = 0;
+            afkTimer = 0;
+            invCheckTimer = 0;
+        } else {
+            state = State.OFF;
+            client.options.pauseOnLostFocus = savedPauseOnLostFocus;
+            client.options.keyUse.setDown(false);
+        }
+        if (client.player != null) {
+            client.player.sendOverlayMessage(Component.translatable(
+                    enable ? "ghostar-autofish.state.on" : "ghostar-autofish.state.off"));
+        }
+    }
+
+    private void stopWithMessage(Minecraft client, String key) {
+        setEnabled(client, false);
+        if (client.player != null) {
+            client.player.sendOverlayMessage(Component.translatable(key));
+        }
+    }
+
+    /** 声音 Mixin 回调：自己浮漂附近出现水花声。 */
+    public void onSplash(double x, double y, double z) {
+        Minecraft client = Minecraft.getInstance();
+        if (state != State.FISHING || client.player == null || client.player.fishing == null) {
+            return;
+        }
+        if (client.player.fishing.distanceToSqr(x, y, z) >= 4.0) {
+            return;
+        }
+        if (AutoFishConfig.INSTANCE.humanDelay) {
+            state = State.REEL_WAIT;
+            timer = 5 + (int) (Math.random() * 10);
+        } else {
+            reelIn(client, true);
+        }
+    }
+
+    public void tick(Minecraft client) {
+        if (!isEnabled() || client.player == null) {
+            return;
+        }
+        Stats.enabledTicks++;
+
+        if (client.player.getHealth() < 6.0F) {
+            setEnabled(client, false);
+            client.player.connection.getConnection().disconnect(
+                    Component.translatable("ghostar-autofish.stop.low_health"));
+            return;
+        }
+
+        AutoFishConfig config = AutoFishConfig.INSTANCE;
+        if (config.antiAfk && state != State.DEPOSITING && state != State.SELLING) {
+            if (++afkTimer > 1200) {
+                afkTimer = 0;
+                client.player.setYRot(client.player.getYRot() + (Math.random() > 0.5 ? 5 : -5));
+                if (client.player.onGround()) {
+                    client.player.jumpFromGround();
+                }
+            }
+        }
+
+        switch (state) {
+            case CAST_WAIT -> {
+                if (tryStartEating(client)) {
+                    return;
+                }
+                if (--timer <= 0) {
+                    tryCast(client);
+                }
+            }
+            case FISHING -> tickFishing(client);
+            case REEL_WAIT -> {
+                if (--timer <= 0) {
+                    if (client.player.fishing != null) {
+                        reelIn(client, true);
+                    } else {
+                        state = State.CAST_WAIT;
+                        timer = 5;
+                    }
+                }
+            }
+            case EATING -> tickEating(client);
+            case DEPOSITING -> {
+                DepositHandler.Result result = depositHandler.tick(client);
+                if (result == DepositHandler.Result.DONE) {
+                    state = State.CAST_WAIT;
+                    timer = 15;
+                } else if (result == DepositHandler.Result.FAILED_NO_CHEST) {
+                    stopWithMessage(client, "ghostar-autofish.stop.no_chest");
+                } else if (result == DepositHandler.Result.FAILED_CANNOT_OPEN) {
+                    stopWithMessage(client, "ghostar-autofish.stop.cannot_open_chest");
+                }
+            }
+            case SELLING -> {
+                DonutSellHandler.Result result = sellHandler.tick(client);
+                if (result == DonutSellHandler.Result.DONE) {
+                    state = State.CAST_WAIT;
+                    timer = 15;
+                } else if (result == DonutSellHandler.Result.FAILED_NO_GUI) {
+                    stopWithMessage(client, "ghostar-autofish.stop.sell_no_gui");
+                } else if (result == DonutSellHandler.Result.FAILED_STILL_FULL) {
+                    stopWithMessage(client, "ghostar-autofish.stop.sell_still_full");
+                }
+            }
+            case OFF -> {
+                // 不会走到这里
+            }
+        }
+    }
+
+    private void tickFishing(Minecraft client) {
+        if (client.player.fishing == null) {
+            // 浮漂没了（竿断了/被手动收了）：回到抛竿流程重新找竿
+            state = State.CAST_WAIT;
+            timer = 10;
+            return;
+        }
+        if (tryStartEating(client)) {
+            return;
+        }
+        if (++invCheckTimer >= 100) {
+            invCheckTimer = 0;
+            if (InventoryUtil.freeSlots(client) <= 1) {
+                startInventoryFull(client);
+                return;
+            }
+        }
+        int watchdog = AutoFishConfig.INSTANCE.watchdogSeconds;
+        if (watchdog > 0 && ++watchdogTicks > watchdog * 20) {
+            client.player.sendOverlayMessage(
+                    Component.translatable("ghostar-autofish.watchdog.recast"));
+            reelIn(client, false);
+        }
+    }
+
+    private void tryCast(Minecraft client) {
+        if (client.player.fishing != null) {
+            state = State.FISHING;
+            watchdogTicks = 0;
+            return;
+        }
+        if (InventoryUtil.freeSlots(client) <= 1) {
+            startInventoryFull(client);
+            return;
+        }
+        if (!ensureRod(client)) {
+            return;
+        }
+        client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
+        client.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+        Stats.casts++;
+        state = State.FISHING;
+        watchdogTicks = 0;
+    }
+
+    /**
+     * 确保主手是可用鱼竿。返回 true 表示可以立刻抛竿；
+     * false 表示已安排换竿等待或已停机。
+     */
+    private boolean ensureRod(Minecraft client) {
+        AutoFishConfig config = AutoFishConfig.INSTANCE;
+        ItemStack main = client.player.getMainHandItem();
+        boolean mainIsRod = main.getItem() == Items.FISHING_ROD;
+        if (mainIsRod && (!config.stopOnLowDurability
+                || InventoryUtil.remainingDurability(main) > 2)) {
+            return true;
+        }
+        int slot = InventoryUtil.findRodSlot(client, config.stopOnLowDurability);
+        if (slot == -1 || (mainIsRod && slot == client.player.getInventory().getSelectedSlot())) {
+            stopWithMessage(client, "ghostar-autofish.stop.no_rod");
+            return false;
+        }
+        boolean swapped = InventoryUtil.equipSlot(client, slot);
+        client.player.sendOverlayMessage(
+                Component.translatable("ghostar-autofish.rod.swapped"));
+        state = State.CAST_WAIT;
+        timer = swapped ? 10 : 2;
+        return false;
+    }
+
+    private void reelIn(Minecraft client, boolean hooked) {
+        client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
+        client.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+        if (hooked) {
+            Stats.hooks++;
+            ItemFilter.lootWindowTicks = 40;
+        }
+        state = State.CAST_WAIT;
+        timer = AutoFishConfig.INSTANCE.humanDelay ? 15 + (int) (Math.random() * 10) : 15;
+    }
+
+    private void startInventoryFull(Minecraft client) {
+        if (client.player.fishing != null) {
+            client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
+            client.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+        }
+        if (AutoFishConfig.INSTANCE.donutSell) {
+            sellHandler.start();
+            state = State.SELLING;
+        } else {
+            depositHandler.start(client);
+            state = State.DEPOSITING;
+        }
+    }
+
+    private boolean tryStartEating(Minecraft client) {
+        if (!AutoFishConfig.INSTANCE.autoEat
+                || client.player.getFoodData().getFoodLevel() >= 14) {
+            return false;
+        }
+        int foodSlot = InventoryUtil.findFoodSlot(client);
+        if (foodSlot == -1) {
+            return false;
+        }
+        if (client.player.fishing != null) {
+            client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
+            client.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+        }
+        client.player.getInventory().setSelectedSlot(foodSlot);
+        client.options.keyUse.setDown(true);
+        state = State.EATING;
+        timer = 40;
+        return true;
+    }
+
+    private void tickEating(Minecraft client) {
+        if (--timer > 0) {
+            return;
+        }
+        client.options.keyUse.setDown(false);
+        int rodSlot = InventoryUtil.findRodSlot(client, AutoFishConfig.INSTANCE.stopOnLowDurability);
+        if (rodSlot != -1) {
+            InventoryUtil.equipSlot(client, rodSlot);
+        }
+        state = State.CAST_WAIT;
+        timer = 10;
+    }
+
+    private FishingController() {
+    }
+}

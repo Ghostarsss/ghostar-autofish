@@ -1,0 +1,153 @@
+package com.ghostar.autofish.config;
+
+import com.ghostar.autofish.core.LootCatalog;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.world.item.Item;
+
+/**
+ * 全部配置的唯一入口：功能开关、垃圾/提醒过滤、附魔保留等级、Donut 售卖命令。
+ * 存在 Fabric 配置目录 {@code config/ghostar-autofish.properties}，
+ * 任何一项改动都立即落盘，重启游戏不丢失。
+ */
+public final class AutoFishConfig {
+
+    public static final AutoFishConfig INSTANCE = new AutoFishConfig();
+
+    // 功能开关
+    public boolean humanDelay;
+    public boolean antiAfk;
+    public boolean autoEat;
+    /** 鱼竿剩余耐久 <= 2 时换竿；没有备竿就停机，绝不把竿用到断。默认开。 */
+    public boolean stopOnLowDurability = true;
+    /** Donut 自动售卖：背包满时用 /sell 售卖代替找箱子存物。默认关。 */
+    public boolean donutSell;
+    /** 售卖命令（不带斜杠），默认 sell；可在配置文件里改。 */
+    public String sellCommand = "sell";
+    /** 浮漂超时看门狗秒数：超过没水花就收竿重抛；0 = 关闭。 */
+    public int watchdogSeconds = 50;
+
+    // 过滤
+    public final Set<Item> junkItems = new HashSet<>();
+    public final Set<Item> pingItems = new HashSet<>();
+    /** 附魔 id 路径 -> 保留的最低等级，-1 = 不保留。 */
+    public final Map<String, Integer> enchantKeep = new LinkedHashMap<>();
+
+    private final Map<String, Item> idToItem = new HashMap<>();
+
+    private AutoFishConfig() {
+        for (Item item : LootCatalog.ALL_LOOT) {
+            idToItem.put(item.getDescriptionId(), item);
+        }
+        junkItems.addAll(LootCatalog.DEFAULT_JUNK);
+        for (LootCatalog.EnchantDef def : LootCatalog.ENCHANTS) {
+            enchantKeep.put(def.id(), def.defaultKeepLevel());
+        }
+    }
+
+    private Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("ghostar-autofish.properties");
+    }
+
+    public void load() {
+        Path path = file();
+        if (!Files.exists(path)) {
+            save();
+            return;
+        }
+        Properties props = new Properties();
+        try (InputStream in = Files.newInputStream(path)) {
+            props.load(in);
+        } catch (IOException e) {
+            System.err.println("[GhostarAutoFish] Failed to load config: " + e.getMessage());
+            return;
+        }
+        humanDelay = bool(props, "human_delay", humanDelay);
+        antiAfk = bool(props, "anti_afk", antiAfk);
+        autoEat = bool(props, "auto_eat", autoEat);
+        stopOnLowDurability = bool(props, "stop_on_low_durability", stopOnLowDurability);
+        donutSell = bool(props, "donut_sell", donutSell);
+        sellCommand = props.getProperty("sell_command", sellCommand).replace("/", "").trim();
+        if (sellCommand.isEmpty()) {
+            sellCommand = "sell";
+        }
+        try {
+            watchdogSeconds = Math.max(0, Integer.parseInt(props.getProperty("watchdog_seconds", "50")));
+        } catch (NumberFormatException ignored) {
+            watchdogSeconds = 50;
+        }
+        readItems(props.getProperty("junk_items"), junkItems);
+        readItems(props.getProperty("ping_items"), pingItems);
+        for (String key : props.stringPropertyNames()) {
+            if (key.startsWith("enchant.")) {
+                try {
+                    enchantKeep.put(key.substring("enchant.".length()),
+                            Integer.parseInt(props.getProperty(key)));
+                } catch (NumberFormatException ignored) {
+                    // 坏值跳过，保留默认
+                }
+            }
+        }
+    }
+
+    public void save() {
+        Properties props = new Properties();
+        props.setProperty("human_delay", Boolean.toString(humanDelay));
+        props.setProperty("anti_afk", Boolean.toString(antiAfk));
+        props.setProperty("auto_eat", Boolean.toString(autoEat));
+        props.setProperty("stop_on_low_durability", Boolean.toString(stopOnLowDurability));
+        props.setProperty("donut_sell", Boolean.toString(donutSell));
+        props.setProperty("sell_command", sellCommand);
+        props.setProperty("watchdog_seconds", Integer.toString(watchdogSeconds));
+        props.setProperty("junk_items", joinItems(junkItems));
+        props.setProperty("ping_items", joinItems(pingItems));
+        enchantKeep.forEach((id, level) -> props.setProperty("enchant." + id, level.toString()));
+        try {
+            Files.createDirectories(file().getParent());
+            try (OutputStream out = Files.newOutputStream(file())) {
+                props.store(out, "Ghostar AutoFish settings");
+            }
+        } catch (IOException e) {
+            System.err.println("[GhostarAutoFish] Failed to save config: " + e.getMessage());
+        }
+    }
+
+    private static boolean bool(Properties props, String key, boolean fallback) {
+        String value = props.getProperty(key);
+        return value == null ? fallback : Boolean.parseBoolean(value);
+    }
+
+    private void readItems(String raw, Set<Item> target) {
+        if (raw == null) {
+            return;
+        }
+        target.clear();
+        for (String id : raw.split(",")) {
+            Item item = idToItem.get(id.trim());
+            if (item != null) {
+                target.add(item);
+            }
+        }
+    }
+
+    private static String joinItems(Set<Item> items) {
+        StringBuilder sb = new StringBuilder();
+        for (Item item : items) {
+            if (sb.length() > 0) {
+                sb.append(',');
+            }
+            sb.append(item.getDescriptionId());
+        }
+        return sb.toString();
+    }
+}

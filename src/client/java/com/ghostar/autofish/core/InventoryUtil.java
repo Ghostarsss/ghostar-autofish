@@ -1,0 +1,72 @@
+package com.ghostar.autofish.core;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** 背包/鱼竿/食物的共用小工具，供钓鱼状态机与存箱、售卖流程复用。 */
+public final class InventoryUtil {
+
+    public static int freeSlots(Minecraft client) {
+        int free = 0;
+        for (int i = 0; i < 36; i++) {
+            if (client.player.getInventory().getItem(i).isEmpty()) {
+                free++;
+            }
+        }
+        return free;
+    }
+
+    public static int remainingDurability(ItemStack stack) {
+        int max = stack.getMaxDamage();
+        return max <= 0 ? Integer.MAX_VALUE : max - stack.getDamageValue();
+    }
+
+    /**
+     * 找一根可用鱼竿的背包下标（0–35），没有返回 -1。
+     * requireHealthy 为真时只接受剩余耐久 > 2 的竿。
+     */
+    public static int findRodSlot(Minecraft client, boolean requireHealthy) {
+        for (int i = 0; i < 36; i++) {
+            ItemStack stack = client.player.getInventory().getItem(i);
+            if (stack.getItem() == Items.FISHING_ROD
+                    && (!requireHealthy || remainingDurability(stack) > 2)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** 快捷栏里第一个食物的下标，没有返回 -1。 */
+    public static int findFoodSlot(Minecraft client) {
+        for (int i = 0; i < 9; i++) {
+            if (client.player.getInventory().getItem(i).has(DataComponents.FOOD)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * 把背包下标处的物品装备到主手：快捷栏直接选中，
+     * 背包区则与当前选中格交换。返回是否发生了交换（需要等一拍再操作）。
+     */
+    public static boolean equipSlot(Minecraft client, int slot) {
+        if (slot < 9) {
+            client.player.getInventory().setSelectedSlot(slot);
+            return false;
+        }
+        client.gameMode.handleContainerInput(
+                client.player.inventoryMenu.containerId,
+                slot,
+                client.player.getInventory().getSelectedSlot(),
+                ContainerInput.SWAP,
+                client.player);
+        return true;
+    }
+
+    private InventoryUtil() {
+    }
+}

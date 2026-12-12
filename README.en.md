@@ -1,0 +1,104 @@
+# Ghostar AutoFish
+
+A client-side Fabric auto-fishing mod for Minecraft **26.3**: auto-cast, splash detection, junk/enchant filtering, chest deposit or **DonutSMP `/sell` auto-selling**, anti-AFK, auto-eat, low-durability rod swapping and fishing stats. Not required on the server.
+
+> An independent rewrite by Ghostar, inspired by the feature set of AutoAFKfishing by TjiftyYT: new package, code structure, UI text and config format, with the original's issues fixed and Donut auto-selling added. MIT licensed.
+
+[中文 README](README.md)
+
+## Features
+
+| Feature | Description |
+| --- | --- |
+| Fishing loop | Casts the first rod automatically on enable; listens for the bobber splash sound and reels in when it lands within 2 blocks of your bobber, recasts after 0.75s |
+| Bobber watchdog | If no splash within the configured time (default 50s; 30/50/90/off), reels in and recasts instead of waiting forever |
+| Human delay | Randomized reel-in (0.25–0.7s) and recast (0.75–1.2s) delays |
+| Item filter | Per-item KEEP/DROP and PING/MUTE for all 20 fishing loot items; 10 junk items dropped by default (whole stack) |
+| Enchant keep levels | Minimum keep level per enchantment for books/rods/bows (default: Mending, Unbreaking III); reads enchantment registry ids from data components, so it is **accurate in any client language**; protected items are never dropped or auto-sold |
+| Ping | Sound + on-screen message when a marked item is caught |
+| Chest deposit | At ≤1 free slot, finds the nearest chest/trapped chest/barrel within 2 blocks, opens it, deposits loot, restores your view; stops with a message if no chest is found instead of looping |
+| **Donut auto sell** | When enabled, a full inventory triggers `/sell` instead of a chest: sends the command, shift-clicks all fishing loot into the sell GUI, clicks the bottom-right sell slot, then keeps fishing. Rods, protected enchanted items and non-loot are never sold |
+| Anti-AFK | Every 60s turns ±5° and jumps if on ground |
+| Auto eat | Below 14 hunger, reels in, eats hotbar food for 2s, re-equips the rod |
+| Low-durability protection | At ≤2 rod durability left, swaps to a spare rod or stops — never fishes a rod to breaking (on by default) |
+| Low-health protection | Disconnects below 3 hearts |
+| No focus pause | Disables pause-on-lost-focus while enabled; restored on every stop path |
+| Stats | Uptime, casts/hooks, fish/treasure/junk, XP estimate, hook rate and treasure rate, with reset |
+| Bilingual UI | Simplified Chinese + English, including keybind names |
+
+## Keys
+
+| Key | Action |
+| --- | --- |
+| `V` | Toggle AutoFish |
+| `B` | Open menu (filter / settings / stats) |
+
+Both can be rebound under Options → Controls → Miscellaneous.
+
+## Usage
+
+1. Face the water you want to fish in.
+2. Press `V`. The mod finds a rod (main hand or inventory) and casts automatically.
+3. Press `B` for the menu: set keep/drop/ping per item; use Settings for human delay, anti-AFK, auto-eat and Donut auto sell; Stats shows the session.
+4. Full inventory, pick one:
+   - **Chest mode** (default): keep a chest/barrel within 2 blocks.
+   - **Donut sell mode**: enable "Donut Auto Sell" in Settings; loot is sold via `/sell`, no chest needed.
+5. Press `V` again to stop. Every setting change is saved immediately.
+
+### Donut auto sell details
+
+- Triggers at ≤1 free inventory slot (checked before casting and every 5s while fishing).
+- Flow: reel in → send `/sell` → wait for the GUI → shift-click loot in, one stack every 3 ticks → click the **bottom-right slot** (the sell button) → wait for the GUI to close (closes it after a timeout) → verify space was freed → keep fishing.
+- Never sold: fishing rods; items with protected enchantments (default Mending / Unbreaking III, adjustable); non-loot items.
+- If the GUI never opens (5s timeout) or the inventory is still full after selling, the mod stops with an on-screen reason instead of spamming `/sell`.
+- The command defaults to `sell` and can be changed via `sell_command` in the config (no slash).
+
+## Installation
+
+Requires Minecraft **26.3**, Fabric Loader **≥0.19.3**, [Fabric API](https://modrinth.com/mod/fabric-api), Java **≥21**. Put `ghostar-autofish-1.0.0+26.3.jar` plus Fabric API in your `mods` folder. Client-only; works in singleplayer and multiplayer.
+
+## Config
+
+`config/ghostar-autofish.properties`, created on first run and updated live from the GUI: `human_delay`, `anti_afk`, `auto_eat`, `stop_on_low_durability` (default `true`), `donut_sell`, `sell_command` (default `sell`), `watchdog_seconds` (default `50`, 0 = off), `junk_items`, `ping_items`, and `enchant.<id>` minimum keep levels (-1 = don't keep).
+
+## Module layout
+
+Sources live in `src/client/java/com/ghostar/autofish/`:
+
+| Module | Responsibility |
+| --- | --- |
+| `GhostarAutoFishClient` | Entry point: config load, V/B keybinds, per-tick dispatch |
+| `config/AutoFishConfig` | Single source of configuration; persists to the Fabric config dir on every change |
+| `core/FishingController` | Fishing state machine: cast/wait/reel/recast, watchdog, auto-eat, anti-AFK, full-inventory dispatch, unified start/stop |
+| `core/DepositHandler` | Chest deposit flow with explicit failure results |
+| `core/DonutSellHandler` | `/sell` flow: command, move loot, click sell slot, verify |
+| `core/ItemFilter` | Inventory watcher: loot stats, ping, junk dropping, enchant protection |
+| `core/LootCatalog` | Data: 20 loot items, categories, 39 enchantment definitions |
+| `core/InventoryUtil` | Free slots, rod/food lookup, equip-to-main-hand |
+| `core/Stats` | Counters; hook rate = hooks/casts, treasure rate = treasure/casts |
+| `mixin/SoundMixin` | Splash-sound hook detection |
+| `screen/*` | Filter, enchant, settings and stats screens |
+| `assets/ghostar-autofish/lang/` | `zh_cn.json` / `en_us.json` |
+
+## Fixes over the original
+
+- Casts the first rod itself; bobber watchdog instead of waiting forever
+- Enchant filtering by registry id instead of English tooltip text (works on Chinese clients)
+- All settings persist; config lives in the Fabric config dir
+- No-chest / sell failures stop with a message instead of retry loops
+- Pause-on-lost-focus restored on every stop path
+- Low-durability rod protection on by default
+- Honest stats (casts vs hooks, hook rate vs treasure rate, reset button)
+- Full zh/en localization instead of raw translation keys and mixed Dutch text
+
+## Building
+
+JDK 21+, standard Fabric Loom project: `./gradlew build`, output in `build/libs/`. Versions in `gradle.properties` (Minecraft 26.3 / Loader 0.19.5 / Fabric API 0.168.0+26.3).
+
+## Disclaimer
+
+Auto-fishing, auto-selling and anti-AFK are automation; **many servers (including DonutSMP) may prohibit them**, and instant reel-ins, container click patterns and automatic commands can be detected. Check your server's rules first; use at your own risk. Singleplayer is unaffected.
+
+## License
+
+[MIT](LICENSE) © 2026 Ghostar
