@@ -28,7 +28,7 @@ public class SettingsScreen extends Screen {
         super.init();
         AutoFishConfig config = AutoFishConfig.INSTANCE;
         int x = width / 2 - 100;
-        int y = 40;
+        int y = 30;
         y = addToggle(x, y, "ghostar-autofish.settings.human_delay",
                 () -> config.humanDelay, v -> config.humanDelay = v);
         y = addToggle(x, y, "ghostar-autofish.settings.anti_afk",
@@ -67,6 +67,24 @@ public class SettingsScreen extends Screen {
                         })
                 .bounds(x, y, 200, 20).build());
         y += 25;
+        addRenderableWidget(Button.builder(
+                        Texts.t("ghostar-autofish.settings.auction_undercut_m",
+                                undercutMLabel(config)), button -> {
+                            config.auctionUndercutTenthsM = switch (config.auctionUndercutTenthsM) {
+                                case 0 -> 1;
+                                case 1 -> 2;
+                                case 2 -> 3;
+                                case 3 -> 5;
+                                case 5 -> 10;
+                                default -> 0;
+                            };
+                            config.save();
+                            button.setMessage(Texts.t(
+                                    "ghostar-autofish.settings.auction_undercut_m",
+                                    undercutMLabel(config)));
+                        })
+                .bounds(x, y, 200, 20).build());
+        y += 25;
         addRenderableWidget(Button.builder(watchdogLabel(config), button -> {
                     config.watchdogSeconds = switch (config.watchdogSeconds) {
                         case 30 -> 50;
@@ -97,6 +115,13 @@ public class SettingsScreen extends Screen {
     private static Component toggleLabel(String key, boolean on) {
         return Texts.t(key).append(Texts.t(
                 on ? "ghostar-autofish.settings.on" : "ghostar-autofish.settings.off"));
+    }
+
+    private static String undercutMLabel(AutoFishConfig config) {
+        int tenths = config.auctionUndercutTenthsM;
+        return tenths % 10 == 0
+                ? Integer.toString(tenths / 10)
+                : (tenths / 10) + "." + (tenths % 10);
     }
 
     private static Component watchdogLabel(AutoFishConfig config) {

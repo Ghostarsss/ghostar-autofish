@@ -149,8 +149,11 @@ public final class AuctionHandler {
             }
             long price = parsePrice(stack);
             if (price > 0) {
-                sellPriceDollars = price
-                        - AutoFishConfig.INSTANCE.auctionUndercutK * 1000L;
+                // 参考价到 m 级别就按 m 压价（默认 0.1m），不到 m 按 k 压价（默认 3k）
+                AutoFishConfig config = AutoFishConfig.INSTANCE;
+                sellPriceDollars = price >= 1_000_000L
+                        ? price - config.auctionUndercutTenthsM * 100_000L
+                        : price - config.auctionUndercutK * 1000L;
                 phase = Phase.CLOSE_GUI;
                 timer = 5;
                 return Result.RUNNING;
@@ -321,8 +324,17 @@ public final class AuctionHandler {
         }
     }
 
-    /** 上架金额写法：整千写成 43k（服务器认 k），其余写完整数字。 */
+    /**
+     * 上架金额写法：到百万必须写 m 且向下取整到 0.1m（如 1234k 写成 1.2m，
+     * 不能写 1234k）；不到百万整千写成 43k，其余写完整数字。
+     */
     private static String formatAmount(long dollars) {
+        if (dollars >= 1_000_000L) {
+            long tenths = dollars / 100_000L;
+            return tenths % 10 == 0
+                    ? (tenths / 10) + "m"
+                    : (tenths / 10) + "." + (tenths % 10) + "m";
+        }
         return dollars % 1000 == 0 ? (dollars / 1000) + "k" : Long.toString(dollars);
     }
 

@@ -41,8 +41,10 @@ public final class AutoFishConfig {
     public String language = "en";
     /** 产物目录版本：旧配置升级时给新增物品补默认设置用。 */
     public int lootVersion = 1;
-    /** 拍卖上架压价（k）：找到同附魔商品后按 拍卖价 - 这个数 上架。默认 3k。 */
+    /** 拍卖上架压价（k）：参考价不到 1m 时按 拍卖价 - 这个数 上架。默认 3k。 */
     public int auctionUndercutK = 3;
+    /** 参考价到 m 级别时的压价（0.1m 为单位）：默认 1 = 0.1m。 */
+    public int auctionUndercutTenthsM = 1;
 
     public boolean isChinese() {
         return "zh".equals(language);
@@ -119,6 +121,12 @@ public final class AutoFishConfig {
         } catch (NumberFormatException ignored) {
             auctionUndercutK = 3;
         }
+        try {
+            auctionUndercutTenthsM = Math.max(0, Integer.parseInt(
+                    props.getProperty("auction_undercut_m_tenths", "1")));
+        } catch (NumberFormatException ignored) {
+            auctionUndercutTenthsM = 1;
+        }
         for (String key : props.stringPropertyNames()) {
             if (key.startsWith("enchant.")) {
                 try {
@@ -146,6 +154,7 @@ public final class AutoFishConfig {
         props.setProperty("ping_items", joinItems(pingItems));
         props.setProperty("auction_items", joinItems(auctionItems));
         props.setProperty("auction_undercut_k", Integer.toString(auctionUndercutK));
+        props.setProperty("auction_undercut_m_tenths", Integer.toString(auctionUndercutTenthsM));
         enchantKeep.forEach((id, level) -> props.setProperty("enchant." + id, level.toString()));
         try {
             Files.createDirectories(file().getParent());

@@ -15,6 +15,7 @@ public final class Texts {
     private static final Map<String, String> EN = Map.ofEntries(
             Map.entry("ghostar-autofish.filter.auction", "%s: AH Sell"),
             Map.entry("ghostar-autofish.settings.auction_undercut", "AH undercut: %sk"),
+            Map.entry("ghostar-autofish.settings.auction_undercut_m", "AH undercut (m): %sm"),
             Map.entry("ghostar-autofish.auction.listing", "Listing %s on AH: /ah sell %s"),
             Map.entry("ghostar-autofish.auction.not_found", "No %s with equal-or-better enchantments on AH, skipping listing"),
             Map.entry("ghostar-autofish.auction.skipped_rod", "Rod with 4 enchantments kept, not listed on AH"),
@@ -70,6 +71,7 @@ public final class Texts {
     private static final Map<String, String> ZH = Map.ofEntries(
             Map.entry("ghostar-autofish.filter.auction", "%s：拍卖上架"),
             Map.entry("ghostar-autofish.settings.auction_undercut", "拍卖压价：%sk"),
+            Map.entry("ghostar-autofish.settings.auction_undercut_m", "拍卖压价(m级)：%sm"),
             Map.entry("ghostar-autofish.auction.listing", "拍卖上架 %s：/ah sell %s"),
             Map.entry("ghostar-autofish.auction.not_found", "拍卖行没找到附魔不比咱们差的 %s，跳过上架"),
             Map.entry("ghostar-autofish.auction.skipped_rod", "4 个附魔的钓鱼竿不上架拍卖行，已保留"),
