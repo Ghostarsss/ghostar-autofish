@@ -2,7 +2,7 @@
 
 Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水花检测收竿、垃圾/附魔过滤、背包满存箱或 **DonutSMP `/sell` 自动售卖**、Anti-AFK、自动吃、低耐久换竿、钓鱼统计。服务器端不需要安装。
 
-> 本项目是参考 AutoAFKfishing（作者 TjiftyYT）的功能思路、由 Ghostar 独立重构重写的版本：包名、代码结构、界面文案、配置格式均为全新实现，并修复了原版的一系列问题、新增了 Donut 自动售卖。MIT 许可证。
+> Ghostar 独立开发的自动钓鱼 mod：自动抛竿、水花检测、物品/附魔过滤、存箱、Donut 自动售卖与拍卖上架。MIT 许可证。
 
 [English README](README.en.md)
 

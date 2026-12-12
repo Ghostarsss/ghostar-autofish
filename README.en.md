@@ -2,7 +2,7 @@
 
 A client-side Fabric auto-fishing mod for Minecraft **26.3**: auto-cast, splash detection, junk/enchant filtering, chest deposit or **DonutSMP `/sell` auto-selling**, anti-AFK, auto-eat, low-durability rod swapping and fishing stats. Not required on the server.
 
-> An independent rewrite by Ghostar, inspired by the feature set of AutoAFKfishing by TjiftyYT: new package, code structure, UI text and config format, with the original's issues fixed and Donut auto-selling added. MIT licensed.
+> An auto-fishing mod independently developed by Ghostar: auto-cast, splash detection, item/enchant filtering, chest deposit, Donut auto-selling and AH listing. MIT licensed.
 
 [中文 README](README.md)
 
