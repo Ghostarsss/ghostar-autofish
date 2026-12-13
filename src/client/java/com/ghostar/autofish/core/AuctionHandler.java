@@ -85,6 +85,13 @@ public final class AuctionHandler {
         if (--timer > 0) {
             return Result.RUNNING;
         }
+        // 开着背包/其他界面时 /ah 命令发不出去、拍卖行界面也打不开，
+        // 先关掉界面再继续（实测：E 背包界面开着时只换了主手、没触发 ah）
+        if (client.gui.screen() != null) {
+            client.gui.setScreen(null);
+            timer = 10;
+            return Result.RUNNING;
+        }
         if (!ensureInMainHand(client)) {
             target = ItemStack.EMPTY;
             return Result.DONE;
@@ -96,6 +103,11 @@ public final class AuctionHandler {
 
     private Result sendAh(Minecraft client) {
         if (--timer > 0) {
+            return Result.RUNNING;
+        }
+        if (client.gui.screen() != null) {
+            client.gui.setScreen(null);
+            timer = 10;
             return Result.RUNNING;
         }
         String query = target.getItem() == Items.BOW ? "bow" : "fishing_rod";
