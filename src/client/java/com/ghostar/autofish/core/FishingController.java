@@ -316,7 +316,12 @@ public final class FishingController {
         boolean mainIsRod = main.getItem() == Items.FISHING_ROD;
         // 每次抛竿都确认主手是附魔最好的竿：上架流程把垃圾竿换到主手后
         // 没换回来、或钓到更好的竿，都在这里纠正，绝不用垃圾竿钓鱼。
-        int slot = InventoryUtil.findRodSlot(client, config.stopOnLowDurability);
+        ItemStack exclude = auctionHandler.lastTargetSnapshot();
+        int slot = InventoryUtil.findRodSlot(client, config.stopOnLowDurability,
+                exclude.getItem() == Items.FISHING_ROD ? exclude : ItemStack.EMPTY);
+        if (slot == -1) {
+            slot = InventoryUtil.findRodSlot(client, config.stopOnLowDurability);
+        }
         if (mainIsRod && slot == client.player.getInventory().getSelectedSlot()) {
             return true;
         }

@@ -55,8 +55,16 @@ public final class AuctionHandler {
         return target;
     }
 
+    private ItemStack lastTarget = ItemStack.EMPTY;
+
+    /** 最近一次上架目标：抛竿选竿时排除它，绝不拿要卖的垃圾竿钓鱼。 */
+    public ItemStack lastTargetSnapshot() {
+        return lastTarget;
+    }
+
     public void start(ItemStack caught) {
         target = caught.copy();
+        lastTarget = caught.copy();
         targetEnchants = comparableEnchants(caught);
         phase = Phase.EQUIP;
         timer = 5;
@@ -111,10 +119,14 @@ public final class AuctionHandler {
             return Result.RUNNING;
         }
         String query = target.getItem() == Items.BOW ? "bow" : "fishing_rod";
+        client.player.sendOverlayMessage(Texts.t(
+                "ghostar-autofish.auction.opening",
+                LootCatalog.displayName(target.getItem())));
         client.player.connection.sendCommand("ah " + query);
         phase = Phase.WAIT_GUI;
-        // 网不好时拍卖行打开得慢：等 20 秒，还没开就重发一次再等 20 秒
-        timer = 400;
+        // 等 5 秒拍卖行界面，还没开就重发一次再等 5 秒（之前等 20 秒太久，
+        // 看起来像卡死没反应）
+        timer = 100;
         return Result.RUNNING;
     }
 
@@ -135,6 +147,8 @@ public final class AuctionHandler {
                 return Result.RUNNING;
             }
             // 两次都打不开：跳过上架，继续钓鱼
+            client.player.sendOverlayMessage(
+                    Texts.t("ghostar-autofish.auction.no_gui"));
             return finish(client);
         }
         return Result.RUNNING;
