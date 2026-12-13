@@ -7,6 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
@@ -95,17 +96,44 @@ public final class AuctionHandler {
         };
     }
 
-    /** 等 0.5 秒后关闭 E/其他界面，再等 0.5 秒换主手。 */
+    /**
+     * 等 0.5 秒后处理界面，再等 0.5 秒换主手。
+     * 实测区别：物品在物品栏时切格子就能卖；物品在背包区时必须在
+     * 背包界面打开的状态下交换到主手，关着界面直接交换会被服务器吞掉、
+     * 后面的 /ah 也打不开。所以背包区的物品先确保背包界面打开，
+     * 交换完再关界面发命令；物品栏的物品直接关界面切格子。
+     */
     private Result waitClose(Minecraft client) {
         if (--timer > 0) {
             return Result.RUNNING;
         }
-        if (client.gui.screen() != null) {
+        int slot = targetSlot(client);
+        if (slot >= 9) {
+            if (!(client.gui.screen() instanceof InventoryScreen)) {
+                client.gui.setScreen(new InventoryScreen(client.player));
+            }
+        } else if (client.gui.screen() != null) {
             client.gui.setScreen(null);
         }
         phase = Phase.WAIT_EQUIP;
         timer = 10;
         return Result.RUNNING;
+    }
+
+    /** 目标物品所在的背包下标（0-35），主手就是目标时返回选中格，找不到 -1。 */
+    private int targetSlot(Minecraft client) {
+        int selected = client.player.getInventory().getSelectedSlot();
+        if (target.getItem() != Items.FISHING_ROD
+                && isTarget(client.player.getMainHandItem())) {
+            return selected;
+        }
+        for (int i = 0; i < 36; i++) {
+            if (i != selected
+                    && isTarget(client.player.getInventory().getItem(i))) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private Result waitEquip(Minecraft client) {
