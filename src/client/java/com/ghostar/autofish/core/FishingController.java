@@ -314,11 +314,12 @@ public final class FishingController {
         AutoFishConfig config = AutoFishConfig.INSTANCE;
         ItemStack main = client.player.getMainHandItem();
         boolean mainIsRod = main.getItem() == Items.FISHING_ROD;
-        if (mainIsRod && (!config.stopOnLowDurability
-                || InventoryUtil.remainingDurability(main) > 2)) {
+        // 每次抛竿都确认主手是附魔最好的竿：上架流程把垃圾竿换到主手后
+        // 没换回来、或钓到更好的竿，都在这里纠正，绝不用垃圾竿钓鱼。
+        int slot = InventoryUtil.findRodSlot(client, config.stopOnLowDurability);
+        if (mainIsRod && slot == client.player.getInventory().getSelectedSlot()) {
             return true;
         }
-        int slot = InventoryUtil.findRodSlot(client, config.stopOnLowDurability);
         if (slot == -1 || (mainIsRod && slot == client.player.getInventory().getSelectedSlot())) {
             stopWithMessage(client, "ghostar-autofish.stop.no_rod");
             return false;

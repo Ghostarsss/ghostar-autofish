@@ -30,12 +30,19 @@ public final class ItemFilter {
     /** 收竿后统计窗口（tick），由 FishingController 在收竿时打开。 */
     public static int lootWindowTicks;
 
+    /** 换竿/换主手后抑制“新获得”检测的 tick 数，避免把换位当成钓获物。 */
+    public static int suppressGainedTicks;
+
     public static void tick(Minecraft client, boolean autoFishEnabled) {
         if (client.player == null) {
             return;
         }
         if (lootWindowTicks > 0) {
             lootWindowTicks--;
+        }
+        boolean suppressGained = suppressGainedTicks > 0;
+        if (suppressGained) {
+            suppressGainedTicks--;
         }
         AutoFishConfig config = AutoFishConfig.INSTANCE;
         int containerId = client.player.containerMenu.containerId;
@@ -46,7 +53,7 @@ public final class ItemFilter {
                 boolean gained = last == null || last.isEmpty()
                         || stack.getItem() != last.getItem()
                         || stack.getCount() > last.getCount();
-                if (gained) {
+                if (gained && !suppressGained) {
                     onGained(client, stack, i, autoFishEnabled);
                 }
                 // 不保留物品的处理分两种模式：
@@ -86,8 +93,11 @@ public final class ItemFilter {
         // 正在用的那根（附魔最好的竿）：钓到的竿比正在用的更好时，它成为
         // 新的当前竿不卖，被换下来的旧竿改为上架。
         AutoFishConfig config = AutoFishConfig.INSTANCE;
-        // 主手槽位的变化是换竿造成的，不是钓获物，绝不排队上架
-        if (autoFishEnabled && lootWindowTicks > 0 && config.donutSell
+        // 主手槽位的变化是换竿造成的，不是钓获物，绝不排队上架。
+        // 不再依赖收竿后的短窗口：钓获物飞进背包可能超过 2 秒（延迟/背包满
+        // 时更久），只要自动钓鱼开着、没开容器界面，新进背包的弓/竿都排队。
+        if (autoFishEnabled && config.donutSell
+                && client.player.containerMenu == client.player.inventoryMenu
                 && slot != client.player.getInventory().getSelectedSlot()
                 && config.auctionItems.contains(item)
                 && (item == Items.BOW || item == Items.FISHING_ROD)) {

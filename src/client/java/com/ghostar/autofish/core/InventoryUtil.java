@@ -52,11 +52,21 @@ public final class InventoryUtil {
      * requireHealthy 为真时只接受剩余耐久 > 2 的竿。
      */
     public static int findRodSlot(Minecraft client, boolean requireHealthy) {
+        return findRodSlot(client, requireHealthy, ItemStack.EMPTY);
+    }
+
+    /** 同上，但排除指定那根竿（同附魔同耐久视为同一根），上架失败换回原竿时用。 */
+    public static int findRodSlot(Minecraft client, boolean requireHealthy,
+                                  ItemStack exclude) {
         int best = -1;
         for (int i = 0; i < 36; i++) {
             ItemStack stack = client.player.getInventory().getItem(i);
             if (stack.getItem() != Items.FISHING_ROD
-                    || (requireHealthy && remainingDurability(stack) <= 2)) {
+                    || (requireHealthy && remainingDurability(stack) <= 2)
+                    || (!exclude.isEmpty()
+                            && stack.getDamageValue() == exclude.getDamageValue()
+                            && ItemFilter.enchantsOf(stack)
+                                    .equals(ItemFilter.enchantsOf(exclude)))) {
                 continue;
             }
             if (best == -1 || isBetterRod(stack,
@@ -82,6 +92,8 @@ public final class InventoryUtil {
      * 背包区则与当前选中格交换。返回是否发生了交换（需要等一拍再操作）。
      */
     public static boolean equipSlot(Minecraft client, int slot) {
+        // 换位会触发槽位变化，先抑制“新获得”检测，别把换竿当钓获物
+        ItemFilter.suppressGainedTicks = 5;
         if (slot < 9) {
             client.player.getInventory().setSelectedSlot(slot);
             return false;

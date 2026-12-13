@@ -238,10 +238,13 @@ public final class AuctionHandler {
         if (guiOpen(client)) {
             client.player.closeContainer();
         }
+        // 换回附魔最好的竿，但排除刚上架失败的那根垃圾竿本身
+        ItemStack exclude = target.getItem() == Items.FISHING_ROD
+                ? target : ItemStack.EMPTY;
         int rodSlot = InventoryUtil.findRodSlot(
-                client, AutoFishConfig.INSTANCE.stopOnLowDurability);
+                client, AutoFishConfig.INSTANCE.stopOnLowDurability, exclude);
         if (rodSlot == -1) {
-            rodSlot = InventoryUtil.findRodSlot(client, false);
+            rodSlot = InventoryUtil.findRodSlot(client, false, exclude);
         }
         if (rodSlot != -1) {
             InventoryUtil.equipSlot(client, rodSlot);
