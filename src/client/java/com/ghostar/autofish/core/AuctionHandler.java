@@ -33,14 +33,14 @@ public final class AuctionHandler {
     public enum Result {RUNNING, DONE}
 
     private enum Phase {
-        EQUIP, SEND_AH, WAIT_GUI, SCAN_PAGE, WAIT_PAGE, CLOSE_GUI, SEND_SELL, RESTORE_ROD
+        WAIT_CLOSE, WAIT_EQUIP, EQUIP, SEND_AH, WAIT_GUI, SCAN_PAGE, WAIT_PAGE, CLOSE_GUI, SEND_SELL, RESTORE_ROD
     }
 
     private static final int MAX_PAGES = 30;
     private static final Pattern PRICE_PATTERN =
             Pattern.compile("\\$\\s*([0-9][0-9,]*\\.?[0-9]*)\\s*([kKmMbB]?)");
 
-    private Phase phase = Phase.EQUIP;
+    private Phase phase = Phase.WAIT_CLOSE;
     private int timer;
     private ItemStack target = ItemStack.EMPTY;
     private Map<String, Integer> targetEnchants = Map.of();
@@ -62,12 +62,17 @@ public final class AuctionHandler {
         return lastTarget;
     }
 
-    public void start(ItemStack caught) {
+    private ItemStack previousRod = ItemStack.EMPTY;
+
+    public void start(ItemStack caught, ItemStack rodInUse) {
         target = caught.copy();
         lastTarget = caught.copy();
+        previousRod = rodInUse.copy();
         targetEnchants = comparableEnchants(caught);
-        phase = Phase.EQUIP;
-        timer = 20;
+        // 顺序（Ghostar 实测要求）：钓到要卖的物品先停抛竿，等 0.5 秒，
+        // 关闭 E 界面，等 0.5 秒，换主手，等 0.5 秒，开始售卖操作
+        phase = Phase.WAIT_CLOSE;
+        timer = 10;
         chestSize = 0;
         page = 0;
         ahRetries = 0;
@@ -77,6 +82,8 @@ public final class AuctionHandler {
 
     public Result tick(Minecraft client) {
         return switch (phase) {
+            case WAIT_CLOSE -> waitClose(client);
+            case WAIT_EQUIP -> waitEquip(client);
             case EQUIP -> equip(client);
             case SEND_AH -> sendAh(client);
             case WAIT_GUI -> waitGui(client);
@@ -88,26 +95,37 @@ public final class AuctionHandler {
         };
     }
 
-    /** 把目标物品换到主手；找不到（已被处理掉）就放弃本次上架。 */
-    private Result equip(Minecraft client) {
+    /** 等 0.5 秒后关闭 E/其他界面，再等 0.5 秒换主手。 */
+    private Result waitClose(Minecraft client) {
         if (--timer > 0) {
             return Result.RUNNING;
         }
-        // 开着背包/其他界面时 /ah 命令发不出去、拍卖行界面也打不开，
-        // 先关掉界面再继续（实测：E 背包界面开着时只换了主手、没触发 ah）
         if (client.gui.screen() != null) {
             client.gui.setScreen(null);
-            // 关界面后等 2 秒再操作：太快服务器会吞掉后面的命令（实测）
-            timer = 40;
+        }
+        phase = Phase.WAIT_EQUIP;
+        timer = 10;
+        return Result.RUNNING;
+    }
+
+    private Result waitEquip(Minecraft client) {
+        if (--timer > 0) {
             return Result.RUNNING;
         }
+        phase = Phase.EQUIP;
+        timer = 0;
+        return Result.RUNNING;
+    }
+
+    /** 把目标物品换到主手；找不到（已被处理掉）就放弃本次上架。 */
+    private Result equip(Minecraft client) {
         if (!ensureInMainHand(client)) {
             target = ItemStack.EMPTY;
             return Result.DONE;
         }
         phase = Phase.SEND_AH;
-        // 换主手后等 2 秒再发命令，操作太快命令会被服务器吞掉（实测）
-        timer = 40;
+        // 换主手后等 0.5 秒开始售卖操作
+        timer = 10;
         return Result.RUNNING;
     }
 
@@ -117,7 +135,7 @@ public final class AuctionHandler {
         }
         if (client.gui.screen() != null) {
             client.gui.setScreen(null);
-            timer = 40;
+            timer = 10;
             return Result.RUNNING;
         }
         String query = target.getItem() == Items.BOW ? "bow" : "fishing_rod";
@@ -144,7 +162,7 @@ public final class AuctionHandler {
             if (ahRetries < 1) {
                 ahRetries++;
                 phase = Phase.SEND_AH;
-                timer = 40;
+                timer = 10;
                 return Result.RUNNING;
             }
             // 两次都打不开：跳过上架，继续钓鱼
@@ -265,13 +283,28 @@ public final class AuctionHandler {
         if (guiOpen(client)) {
             client.player.closeContainer();
         }
-        // 换回附魔最好的竿，但排除刚上架失败的那根垃圾竿本身
-        ItemStack exclude = target.getItem() == Items.FISHING_ROD
-                ? target : ItemStack.EMPTY;
-        int rodSlot = InventoryUtil.findRodSlot(
-                client, AutoFishConfig.INSTANCE.stopOnLowDurability, exclude);
+        // 卖完换回刚才钓鱼的那根竿；找不到再选附魔最好的（排除要卖的竿）
+        int rodSlot = -1;
+        if (!previousRod.isEmpty()) {
+            for (int i = 0; i < 36; i++) {
+                ItemStack stack = client.player.getInventory().getItem(i);
+                if (stack.getItem() == Items.FISHING_ROD
+                        && stack.getDamageValue() == previousRod.getDamageValue()
+                        && ItemFilter.enchantsOf(stack)
+                                .equals(ItemFilter.enchantsOf(previousRod))) {
+                    rodSlot = i;
+                    break;
+                }
+            }
+        }
         if (rodSlot == -1) {
-            rodSlot = InventoryUtil.findRodSlot(client, false, exclude);
+            ItemStack exclude = target.getItem() == Items.FISHING_ROD
+                    ? target : ItemStack.EMPTY;
+            rodSlot = InventoryUtil.findRodSlot(
+                    client, AutoFishConfig.INSTANCE.stopOnLowDurability, exclude);
+            if (rodSlot == -1) {
+                rodSlot = InventoryUtil.findRodSlot(client, false, exclude);
+            }
         }
         if (rodSlot != -1) {
             InventoryUtil.equipSlot(client, rodSlot);

@@ -179,7 +179,11 @@ public final class FishingController {
             if (client.player.fishing != null) {
                 reelIn(client, false);
             }
-            auctionHandler.start(auctionQueue.poll());
+            // 钓到要卖的物品立刻停抛竿走上架，记住刚才钓鱼的竿，卖完换回
+            ItemStack rodInUse = client.player.getMainHandItem().getItem()
+                    == Items.FISHING_ROD
+                    ? client.player.getMainHandItem() : ItemStack.EMPTY;
+            auctionHandler.start(auctionQueue.poll(), rodInUse);
             state = State.AUCTIONING;
         }
 
