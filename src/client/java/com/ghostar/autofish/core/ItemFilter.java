@@ -47,7 +47,7 @@ public final class ItemFilter {
                         || stack.getItem() != last.getItem()
                         || stack.getCount() > last.getCount();
                 if (gained) {
-                    onGained(client, stack, autoFishEnabled);
+                    onGained(client, stack, i, autoFishEnabled);
                 }
                 // 不保留物品的处理分两种模式：
                 // Donut 售卖关：直接整组扔出；
@@ -69,7 +69,7 @@ public final class ItemFilter {
         }
     }
 
-    private static void onGained(Minecraft client, ItemStack stack, boolean autoFishEnabled) {
+    private static void onGained(Minecraft client, ItemStack stack, int slot, boolean autoFishEnabled) {
         Item item = stack.getItem();
         if (lootWindowTicks > 0 && LootCatalog.isLoot(item)) {
             if (LootCatalog.TREASURE.contains(item)) {
@@ -82,13 +82,26 @@ public final class ItemFilter {
             Stats.xpEstimate += 1 + (int) (Math.random() * 6);
         }
         // 拍卖上架：Donut 开 + 该物品设为拍卖上架 + 刚钓上来，立刻排队执行，
-        // 不用等背包满。钓到的钓鱼竿无论几个附魔都卖；正在用的那根竿
-        // 在主手、不会被当成钓获物，也不会被上架流程选中（见 AuctionHandler）。
+        // 不用等背包满。钓到的钓鱼竿无论几个附魔都卖，唯一不卖的是当前
+        // 正在用的那根（附魔最好的竿）：钓到的竿比正在用的更好时，它成为
+        // 新的当前竿不卖，被换下来的旧竿改为上架。
         AutoFishConfig config = AutoFishConfig.INSTANCE;
+        // 主手槽位的变化是换竿造成的，不是钓获物，绝不排队上架
         if (autoFishEnabled && lootWindowTicks > 0 && config.donutSell
+                && slot != client.player.getInventory().getSelectedSlot()
                 && config.auctionItems.contains(item)
                 && (item == Items.BOW || item == Items.FISHING_ROD)) {
-            FishingController.INSTANCE.queueAuction(stack.copy());
+            ItemStack main = client.player.getMainHandItem();
+            if (item == Items.FISHING_ROD
+                    && InventoryUtil.remainingDurability(stack) > 2
+                    && InventoryUtil.isBetterRod(stack, main)) {
+                if (main.getItem() == Items.FISHING_ROD) {
+                    FishingController.INSTANCE.queueAuction(main.copy());
+                }
+                // 钓到的这根是新的当前竿，下次抛竿自动换上，不上架
+            } else {
+                FishingController.INSTANCE.queueAuction(stack.copy());
+            }
         }
         if (config.pingItems.contains(item)) {
             client.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);

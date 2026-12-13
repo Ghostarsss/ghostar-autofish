@@ -25,18 +25,46 @@ public final class InventoryUtil {
     }
 
     /**
-     * 找一根可用鱼竿的背包下标（0–35），没有返回 -1。
+     * 鱼竿附魔评分：海之眷顾、饵钓、经验修补同等重要，每级同分；
+     * 耐久（Unbreaking）附魔和消失诅咒不加分也不扣分。
+     */
+    public static int rodScore(ItemStack stack) {
+        java.util.Map<String, Integer> enchants = ItemFilter.enchantsOf(stack);
+        return (enchants.getOrDefault("luck_of_the_sea", 0)
+                + enchants.getOrDefault("lure", 0)
+                + enchants.getOrDefault("mending", 0)) * 10;
+    }
+
+    /** a 是不是比 b 更好：先比附魔分，同分比剩余耐久。 */
+    public static boolean isBetterRod(ItemStack a, ItemStack b) {
+        if (b.isEmpty() || b.getItem() != Items.FISHING_ROD) {
+            return true;
+        }
+        int scoreA = rodScore(a);
+        int scoreB = rodScore(b);
+        return scoreA != scoreB ? scoreA > scoreB
+                : remainingDurability(a) > remainingDurability(b);
+    }
+
+    /**
+     * 找附魔最好的可用鱼竿的背包下标（0–35），没有返回 -1。
+     * 这根就是「当前正在用的竿」：每次抛竿/换回鱼竿都选它。
      * requireHealthy 为真时只接受剩余耐久 > 2 的竿。
      */
     public static int findRodSlot(Minecraft client, boolean requireHealthy) {
+        int best = -1;
         for (int i = 0; i < 36; i++) {
             ItemStack stack = client.player.getInventory().getItem(i);
-            if (stack.getItem() == Items.FISHING_ROD
-                    && (!requireHealthy || remainingDurability(stack) > 2)) {
-                return i;
+            if (stack.getItem() != Items.FISHING_ROD
+                    || (requireHealthy && remainingDurability(stack) <= 2)) {
+                continue;
+            }
+            if (best == -1 || isBetterRod(stack,
+                    client.player.getInventory().getItem(best))) {
+                best = i;
             }
         }
-        return -1;
+        return best;
     }
 
     /** 快捷栏里第一个食物的下标，没有返回 -1。 */

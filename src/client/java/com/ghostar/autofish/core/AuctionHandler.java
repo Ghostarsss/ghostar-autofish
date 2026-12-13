@@ -266,6 +266,29 @@ public final class AuctionHandler {
                 && isTarget(client.player.getMainHandItem())) {
             return true;
         }
+        if (target.getItem() == Items.FISHING_ROD
+                && isTarget(client.player.getMainHandItem())) {
+            // 目标是被更好竿换下来的旧竿，还在主手：先把附魔最好的
+            // 其他竿换上主手（它成为当前竿），旧竿进背包后再找它上架。
+            int best = -1;
+            for (int i = 0; i < 36; i++) {
+                if (i == selected) {
+                    continue;
+                }
+                ItemStack stack = client.player.getInventory().getItem(i);
+                if (stack.getItem() == Items.FISHING_ROD && !isTarget(stack)
+                        && InventoryUtil.remainingDurability(stack) > 2
+                        && (best == -1 || InventoryUtil.isBetterRod(stack,
+                                client.player.getInventory().getItem(best)))) {
+                    best = i;
+                }
+            }
+            if (best == -1) {
+                return false;
+            }
+            InventoryUtil.equipSlot(client, best);
+            selected = client.player.getInventory().getSelectedSlot();
+        }
         for (int i = 0; i < 36; i++) {
             if (i == selected) {
                 continue;
