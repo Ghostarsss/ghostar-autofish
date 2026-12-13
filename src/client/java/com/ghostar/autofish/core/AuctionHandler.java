@@ -142,7 +142,10 @@ public final class AuctionHandler {
         client.player.sendOverlayMessage(Texts.t(
                 "ghostar-autofish.auction.opening",
                 LootCatalog.displayName(target.getItem())));
-        client.player.connection.sendCommand("ah " + query);
+        // 用无人值守命令发送：普通 sendCommand 在关界面/换主手后发的命令
+        // 实测会被吞、拍卖行打不开；sendUnattendedCommand 是客户端给
+        // 非聊天框场景准备的发送方式
+        client.player.connection.sendUnattendedCommand("ah " + query, null);
         phase = Phase.WAIT_GUI;
         // 等 10 秒拍卖行界面，还没开就重发一次再等 10 秒
         timer = 200;
@@ -257,7 +260,7 @@ public final class AuctionHandler {
             client.player.sendOverlayMessage(Texts.t(
                     "ghostar-autofish.auction.listing",
                     LootCatalog.displayName(target.getItem()), amount));
-            client.player.connection.sendCommand("ah sell " + amount);
+            client.player.connection.sendUnattendedCommand("ah sell " + amount, null);
         }
         phase = Phase.RESTORE_ROD;
         timer = 20;
