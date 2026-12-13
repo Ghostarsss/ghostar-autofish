@@ -2,7 +2,6 @@ package com.ghostar.autofish.core;
 
 import com.ghostar.autofish.config.AutoFishConfig;
 import java.util.ArrayDeque;
-import java.util.Map;
 import java.util.Queue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -105,10 +104,9 @@ public final class FishingController {
     }
 
     /**
-     * 按 V 开启时主手就是待上架物品的情况：Donut 开 + 该物品设为拍卖上架，
-     * 且主手是弓、或附魔（不含消失诅咒）不超过 2 个的钓鱼竿，
+     * 按 V 开启时主手就是待上架物品的情况：Donut 开 + 弓设为拍卖上架，
      * 直接走拍卖上架逻辑，上架完换回鱼竿继续钓鱼。
-     * 没设拍卖上架的物品一律不动，照常钓鱼。
+     * 主手钓鱼竿是正在用的竿，永远不上架；没设拍卖上架的物品一律不动。
      */
     private void queueMainHandAuction(Minecraft client) {
         AutoFishConfig config = AutoFishConfig.INSTANCE;
@@ -121,13 +119,8 @@ public final class FishingController {
         }
         if (main.getItem() == Items.BOW) {
             queueAuction(main.copy());
-        } else if (main.getItem() == Items.FISHING_ROD) {
-            Map<String, Integer> enchants = ItemFilter.enchantsOf(main);
-            enchants.remove("vanishing_curse");
-            if (enchants.size() <= 2) {
-                queueAuction(main.copy());
-            }
         }
+        // 主手是钓鱼竿时不排队：那是正在用的竿，绝不能卖。
     }
 
     private void stopWithMessage(Minecraft client, String key) {

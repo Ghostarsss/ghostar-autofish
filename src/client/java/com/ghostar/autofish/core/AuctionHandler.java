@@ -255,12 +255,21 @@ public final class AuctionHandler {
                 && client.player.containerMenu != client.player.inventoryMenu;
     }
 
-    /** 目标物品在不在主手；不在就从背包里找出来换上。 */
+    /**
+     * 目标物品在不在主手；不在就从背包里找出来换上。
+     * 目标是钓鱼竿时只认背包里钓到的那根，绝不把主手正在用的竿当成目标
+     * （哪怕附魔和耐久一模一样）；背包里找不到就放弃本次上架。
+     */
     private boolean ensureInMainHand(Minecraft client) {
-        if (isTarget(client.player.getMainHandItem())) {
+        int selected = client.player.getInventory().getSelectedSlot();
+        if (target.getItem() != Items.FISHING_ROD
+                && isTarget(client.player.getMainHandItem())) {
             return true;
         }
         for (int i = 0; i < 36; i++) {
+            if (i == selected) {
+                continue;
+            }
             if (isTarget(client.player.getInventory().getItem(i))) {
                 InventoryUtil.equipSlot(client, i);
                 return true;

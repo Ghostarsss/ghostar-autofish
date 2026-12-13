@@ -82,17 +82,13 @@ public final class ItemFilter {
             Stats.xpEstimate += 1 + (int) (Math.random() * 6);
         }
         // 拍卖上架：Donut 开 + 该物品设为拍卖上架 + 刚钓上来，立刻排队执行，
-        // 不用等背包满。4 个附魔的钓鱼竿不允许卖，直接保留。
+        // 不用等背包满。钓到的钓鱼竿无论几个附魔都卖；正在用的那根竿
+        // 在主手、不会被当成钓获物，也不会被上架流程选中（见 AuctionHandler）。
         AutoFishConfig config = AutoFishConfig.INSTANCE;
         if (autoFishEnabled && lootWindowTicks > 0 && config.donutSell
                 && config.auctionItems.contains(item)
                 && (item == Items.BOW || item == Items.FISHING_ROD)) {
-            if (item == Items.FISHING_ROD && enchantsOf(stack).size() >= 4) {
-                client.player.sendOverlayMessage(
-                        Texts.t("ghostar-autofish.auction.skipped_rod"));
-            } else {
-                FishingController.INSTANCE.queueAuction(stack.copy());
-            }
+            FishingController.INSTANCE.queueAuction(stack.copy());
         }
         if (config.pingItems.contains(item)) {
             client.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
