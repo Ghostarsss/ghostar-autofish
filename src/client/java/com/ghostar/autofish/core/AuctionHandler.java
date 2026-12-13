@@ -67,7 +67,7 @@ public final class AuctionHandler {
         lastTarget = caught.copy();
         targetEnchants = comparableEnchants(caught);
         phase = Phase.EQUIP;
-        timer = 5;
+        timer = 20;
         chestSize = 0;
         page = 0;
         ahRetries = 0;
@@ -97,7 +97,8 @@ public final class AuctionHandler {
         // 先关掉界面再继续（实测：E 背包界面开着时只换了主手、没触发 ah）
         if (client.gui.screen() != null) {
             client.gui.setScreen(null);
-            timer = 10;
+            // 关界面后等 2 秒再操作：太快服务器会吞掉后面的命令（实测）
+            timer = 40;
             return Result.RUNNING;
         }
         if (!ensureInMainHand(client)) {
@@ -105,7 +106,8 @@ public final class AuctionHandler {
             return Result.DONE;
         }
         phase = Phase.SEND_AH;
-        timer = 10;
+        // 换主手后等 2 秒再发命令，操作太快命令会被服务器吞掉（实测）
+        timer = 40;
         return Result.RUNNING;
     }
 
@@ -115,7 +117,7 @@ public final class AuctionHandler {
         }
         if (client.gui.screen() != null) {
             client.gui.setScreen(null);
-            timer = 10;
+            timer = 40;
             return Result.RUNNING;
         }
         String query = target.getItem() == Items.BOW ? "bow" : "fishing_rod";
@@ -124,9 +126,8 @@ public final class AuctionHandler {
                 LootCatalog.displayName(target.getItem())));
         client.player.connection.sendCommand("ah " + query);
         phase = Phase.WAIT_GUI;
-        // 等 5 秒拍卖行界面，还没开就重发一次再等 5 秒（之前等 20 秒太久，
-        // 看起来像卡死没反应）
-        timer = 100;
+        // 等 10 秒拍卖行界面，还没开就重发一次再等 10 秒
+        timer = 200;
         return Result.RUNNING;
     }
 
@@ -143,7 +144,7 @@ public final class AuctionHandler {
             if (ahRetries < 1) {
                 ahRetries++;
                 phase = Phase.SEND_AH;
-                timer = 5;
+                timer = 40;
                 return Result.RUNNING;
             }
             // 两次都打不开：跳过上架，继续钓鱼
