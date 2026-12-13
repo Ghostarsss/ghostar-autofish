@@ -4,6 +4,8 @@ import com.ghostar.autofish.config.AutoFishConfig;
 import java.util.ArrayDeque;
 import java.util.Queue;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -32,6 +34,8 @@ public final class FishingController {
     private int watchdogTicks;
     private int afkTimer;
     private int invCheckTimer;
+    private int hotbarCheckTimer;
+    private int hotbarCloseTimer;
     /**
      * 抛竿后的宽限期（tick）：浮漂实体要等服务器同步到客户端，
      * player.fishing 才会非空。宽限期内浮漂为空不算消失，
@@ -172,6 +176,21 @@ public final class FishingController {
             }
         }
 
+        // 物品栏必须留一格空格给钓上来的上架物品，否则它进背包区、
+        // 拍卖行界面打不开。物品栏满时把非上架物品移入背包腾格子。
+        if (config.donutSell && state != State.AUCTIONING
+                && state != State.DEPOSITING && state != State.SELLING
+                && state != State.EATING) {
+            if (hotbarCloseTimer > 0 && --hotbarCloseTimer == 0
+                    && client.gui.screen() instanceof InventoryScreen) {
+                client.gui.setScreen(null);
+            }
+            if (++hotbarCheckTimer >= 20) {
+                hotbarCheckTimer = 0;
+                ensureHotbarFreeSlot(client, config);
+            }
+        }
+
         // 拍卖上架优先：钓到设为上架的弓/竿就立刻处理，不等背包满、不先重抛
         if (!auctionQueue.isEmpty()
                 && state != State.AUCTIONING && state != State.DEPOSITING
@@ -179,11 +198,7 @@ public final class FishingController {
             if (client.player.fishing != null) {
                 reelIn(client, false);
             }
-            // 钓到要卖的物品立刻停抛竿走上架，记住刚才钓鱼的竿，卖完换回
-            ItemStack rodInUse = client.player.getMainHandItem().getItem()
-                    == Items.FISHING_ROD
-                    ? client.player.getMainHandItem() : ItemStack.EMPTY;
-            auctionHandler.start(auctionQueue.poll(), rodInUse);
+            auctionHandler.start(auctionQueue.poll());
             state = State.AUCTIONING;
         }
 
@@ -275,6 +290,46 @@ public final class FishingController {
             client.player.sendOverlayMessage(
                     Texts.t("ghostar-autofish.watchdog.recast"));
             reelIn(client, false);
+        }
+    }
+
+    /**
+     * 保证物品栏至少有一格空格：满时把一件非上架物品（不是鱼竿、
+     * 不是设为拍卖上架的物品、不是主手）移入背包区的空格子。
+     */
+    private void ensureHotbarFreeSlot(Minecraft client, AutoFishConfig config) {
+        int selected = client.player.getInventory().getSelectedSlot();
+        for (int i = 0; i < 9; i++) {
+            if (client.player.getInventory().getItem(i).isEmpty()) {
+                return;
+            }
+        }
+        int backpackEmpty = -1;
+        for (int i = 9; i < 36; i++) {
+            if (client.player.getInventory().getItem(i).isEmpty()) {
+                backpackEmpty = i;
+                break;
+            }
+        }
+        if (backpackEmpty == -1) {
+            return;
+        }
+        for (int i = 0; i < 9; i++) {
+            if (i == selected) continue;
+            ItemStack stack = client.player.getInventory().getItem(i);
+            if (stack.isEmpty() || stack.getItem() == Items.FISHING_ROD
+                    || config.auctionItems.contains(stack.getItem())) {
+                continue;
+            }
+            if (!(client.gui.screen() instanceof InventoryScreen)) {
+                client.gui.setScreen(new InventoryScreen(client.player));
+            }
+            ItemFilter.suppressGainedTicks = 5;
+            client.gameMode.handleContainerInput(
+                    client.player.inventoryMenu.containerId,
+                    backpackEmpty, i, ContainerInput.SWAP, client.player);
+            hotbarCloseTimer = 5;
+            return;
         }
     }
 
