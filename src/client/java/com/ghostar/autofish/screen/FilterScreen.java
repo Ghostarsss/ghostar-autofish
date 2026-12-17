@@ -160,9 +160,9 @@ public class FilterScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
         context.fill(0, 0, width, height, -872415232);
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
         for (ItemPos pos : itemPositions) {
             context.item(new ItemStack(pos.item()), pos.x(), pos.y());
         }

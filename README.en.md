@@ -1,6 +1,6 @@
 # Ghostar AutoFish
 
-A client-side Fabric auto-fishing mod for Minecraft **26.3**: auto-cast, splash detection, junk/enchant filtering, chest deposit or **DonutSMP `/sell` auto-selling**, anti-AFK, auto-eat, low-durability rod swapping and fishing stats. Not required on the server.
+A client-side Fabric auto-fishing mod for Minecraft **26.4**: auto-cast, splash detection, junk/enchant filtering, chest deposit or **DonutSMP `/sell` auto-selling**, anti-AFK, auto-eat, low-durability rod swapping and fishing stats. Not required on the server.
 
 > An auto-fishing mod independently developed by Ghostar: auto-cast, splash detection, item/enchant filtering, chest deposit, Donut auto-selling and AH listing. MIT licensed.
 
@@ -56,7 +56,7 @@ Both can be rebound under Options → Controls → Miscellaneous.
 
 ## Installation
 
-Requires Minecraft **26.3**, Fabric Loader **≥0.19.3**, [Fabric API](https://modrinth.com/mod/fabric-api), Java **≥21**. Put `ghostar-autofish-1.1.9+26.3.jar` plus Fabric API in your `mods` folder. Client-only; works in singleplayer and multiplayer.
+Requires Minecraft **26.4**, Fabric Loader **≥0.20.1**, [Fabric API](https://modrinth.com/mod/fabric-api) **0.169.4+26.4**, Java **≥25**. Put `ghostar-autofish-1.1.12+26.4.jar` plus Fabric API in your `mods` folder. Client-only; works in singleplayer and multiplayer.
 
 ## Config
 
@@ -94,7 +94,7 @@ Sources live in `src/client/java/com/ghostar/autofish/`:
 
 ## Building
 
-JDK 21+, standard Fabric Loom project: `./gradlew build`, output in `build/libs/`. Versions in `gradle.properties` (Minecraft 26.3 / Loader 0.19.5 / Fabric API 0.168.0+26.3).
+JDK 21+, standard Fabric Loom project: `./gradlew build`, output in `build/libs/`. Versions in `gradle.properties` (Minecraft 26.4 / Loader 0.19.5 / Fabric API 0.168.0+26.4).
 
 ## Disclaimer
 

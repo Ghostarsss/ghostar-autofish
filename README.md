@@ -1,6 +1,6 @@
 # Ghostar AutoFish
 
-Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水花检测收竿、垃圾/附魔过滤、背包满存箱或 **DonutSMP `/sell` 自动售卖**、Anti-AFK、自动吃、低耐久换竿、钓鱼统计。服务器端不需要安装。
+Minecraft **26.4** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水花检测收竿、垃圾/附魔过滤、背包满存箱或 **DonutSMP `/sell` 自动售卖**、Anti-AFK、自动吃、低耐久换竿、钓鱼统计。服务器端不需要安装。
 
 > Ghostar 独立开发的自动钓鱼 mod：自动抛竿、水花检测、物品/附魔过滤、存箱、Donut 自动售卖与拍卖上架。MIT 许可证。
 
@@ -55,9 +55,9 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 
 ## 安装
 
-需要：Minecraft **26.3**、Fabric Loader **≥0.19.3**、[Fabric API](https://modrinth.com/mod/fabric-api)、Java **≥21**。
+需要：Minecraft **26.4**、Fabric Loader **≥0.20.1**、[Fabric API](https://modrinth.com/mod/fabric-api)、Java **≥25**。
 
-把 `ghostar-autofish-1.1.9+26.3.jar` 和 Fabric API 一起放进游戏的 `mods` 文件夹即可。纯客户端 mod，单人/多人都能用，服务器不用装。
+把 `ghostar-autofish-1.1.12+26.4.jar` 和 Fabric API 一起放进游戏的 `mods` 文件夹即可。纯客户端 mod，单人/多人都能用，服务器不用装。
 
 ## 配置文件
 
@@ -119,13 +119,13 @@ Minecraft **26.3** 的 Fabric 纯客户端自动钓鱼 mod：自动抛竿、水�
 
 ## 从源码构建
 
-需要 JDK 21+。标准 Fabric Loom 工程：
+需要 JDK 25、Gradle 9.8.0。Fabric Loom 1.19.7 工程：
 
 ```bash
-./gradlew build
+gradle --no-daemon clean build
 ```
 
-产物在 `build/libs/`。版本对应关系见 `gradle.properties`（Minecraft 26.3 / Loader 0.19.5 / Fabric API 0.168.0+26.3）。
+产物在 `build/libs/`。版本对应关系见 `gradle.properties`（Minecraft 26.4 / Loader 0.19.5 / Fabric API 0.169.4+26.4）。
 
 ## 风险提示
 
