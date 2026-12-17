@@ -32,9 +32,9 @@ public class StatsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
         context.fill(0, 0, width, height, -872415232);
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
         context.centeredText(font, Texts.t("ghostar-autofish.screen.stats"), width / 2, 10, -1);
         int y = 40;
         y = line(context, y, "ghostar-autofish.stats.uptime", Stats.uptime());
